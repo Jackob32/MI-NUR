@@ -85,6 +85,30 @@ test('stored null or non-object JSON keeps the object defaults', () => {
   }
 });
 
+test('a write from another tab replaces the value and notifies', (t) => {
+  // Node has no window events; stand in for the browser's addEventListener
+  const handlers = [];
+  globalThis.addEventListener = (type, handler) => {
+    if (type === 'storage') handlers.push(handler);
+  };
+  t.after(() => delete globalThis.addEventListener);
+
+  const storage = memoryStorage({ k: JSON.stringify({ a: 1 }) });
+  const store = createStore({ key: 'k', initial: { a: 0 }, storage });
+  const seen = [];
+  store.subscribe((v) => seen.push(v));
+  const fire = (event) => handlers.forEach((handler) => handler(event));
+
+  storage.data.k = JSON.stringify({ a: 2 });
+  fire({ storageArea: memoryStorage(), key: 'k' });
+  fire({ storageArea: storage, key: 'other-key' });
+  assert.deepEqual(store.get(), { a: 1 }, 'unrelated events are ignored');
+
+  fire({ storageArea: storage, key: 'k' });
+  assert.deepEqual(store.get(), { a: 2 });
+  assert.deepEqual(seen, [{ a: 2 }]);
+});
+
 test('set still updates and notifies when storage.setItem throws', () => {
   const storage = memoryStorage();
   storage.setItem = () => {
@@ -487,6 +511,18 @@ test('shifts: invalid entries are dropped, all-invalid payloads fall back to the
   assert.deepEqual(load([null, { id: 'x' }]), seed);
   assert.deepEqual(load([{ id: 1, start: null, end: null }]), seed);
   assert.deepEqual(load([]), []);
+});
+
+test('shifts: an entry without staff or interest lists loads with empty ones', () => {
+  const bare = JSON.parse(v3Payload)[0];
+  delete bare.staffIds;
+  delete bare.interests;
+  const [loaded] = createShiftsStore({
+    storage: memoryStorage({ shifts_events_v3: JSON.stringify([bare]) }),
+    seed: [],
+  }).get();
+  assert.deepEqual(loaded.staffIds, []);
+  assert.deepEqual(loaded.interests, []);
 });
 
 test('shifts: removing an unknown id is a no-op and its restore does nothing', () => {

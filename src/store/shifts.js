@@ -18,9 +18,14 @@ function revive(e) {
   if (!hasNumericId(e) || !dated(e.start) || !dated(e.end)) return null;
   const start = new Date(e.start);
   const end = new Date(e.end);
-  return Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())
-    ? null
-    : { ...e, start, end };
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  return {
+    ...e,
+    start,
+    end,
+    staffIds: Array.isArray(e.staffIds) ? e.staffIds : [],
+    interests: Array.isArray(e.interests) ? e.interests : [],
+  };
 }
 
 /** @param {{ storage?: Storage, seed: Shift[] }} options */

@@ -62,6 +62,14 @@ export function createStore({
   const listeners = new Set();
   let value = read();
 
+  // Another tab wrote the same key: adopt its value, or this tab's next write
+  // would overwrite that change with a stale list.
+  globalThis.addEventListener?.('storage', (event) => {
+    if (event.storageArea !== storage || event.key !== key) return;
+    value = read();
+    listeners.forEach((listener) => listener(value));
+  });
+
   return {
     get: () => value,
     set(next) {
