@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => ({
     // Webpack used to polyfill these Node globals; Vite does not
     global: 'globalThis',
     'process.env.NODE_ENV': JSON.stringify(mode),
-    'process.env.PUBLIC_URL': JSON.stringify(''),
+  },
+  optimizeDeps: {
+    // Pre-bundle together so the locale and the app share one moment instance
+    include: ['moment', 'moment/dist/locale/cs'],
   },
 }))
