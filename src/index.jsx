@@ -1,34 +1,30 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import Grid from '@material-ui/core/Grid';
 import { createHashHistory } from 'history';
 import { Route, Router, Switch } from 'react-router-dom';
+import { MuiThemeProvider } from '@material-ui/core/styles';
+import CssBaseline from '@material-ui/core/CssBaseline';
+import './locale';
+import theme from './theme';
 import indexRoutes from './routes/index';
 import Index from './views/';
-import CssBaseline from '@material-ui/core/CssBaseline';
-import * as serviceWorker from './serviceWorker';
 
-let history = createHashHistory();
+const history = createHashHistory();
 
+// One theme provider at the root. Nesting a provider per component made JSS
+// generate colliding class names, so theme overrides applied inconsistently.
 ReactDOM.render(
-  <div>
+  <MuiThemeProvider theme={theme}>
     <CssBaseline />
     <Router history={history}>
-      <Grid item xs={12}>
-        <Switch>
-          <Route path={'/'} component={Index} exact />
-          <Route path={'/login'} component={Index} exact />
-          {indexRoutes.map((prop, key) => {
-            return <Route {...prop} key={key} />;
-          })}
-        </Switch>
-      </Grid>
+      <Switch>
+        <Route path='/' component={Index} exact />
+        <Route path='/login' component={Index} exact />
+        {indexRoutes.map((route) => (
+          <Route {...route} key={route.path} />
+        ))}
+      </Switch>
     </Router>
-  </div>,
+  </MuiThemeProvider>,
   document.querySelector('#root'),
 );
-
-// If you want your app to work offline and load faster, you can change
-// unregister() to register() below. Note this comes with some pitfalls.
-// Learn more about service workers: http://bit.ly/CRA-PWA
-//serviceWorker.unregister();

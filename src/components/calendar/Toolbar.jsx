@@ -2,7 +2,6 @@ import React from "react";
 // the moment library for getting correct time and date
 import moment from "moment";
 import PropTypes from 'prop-types';
-import withRoot from "../../withRoot";
 import { withStyles } from '@material-ui/core/styles';
 import IconButton from '@material-ui/core/IconButton';
 import Button from '@material-ui/core/Button';
@@ -23,25 +22,26 @@ const styles = theme => ({
         borderBottom: '1px solid #E2E8F0',
         background: '#ffffff',
         flexWrap: 'wrap',
-        gap: 6,
+        gap: '6px',
     },
     left: {
         display: 'flex',
         alignItems: 'center',
-        gap: 2,
+        gap: '2px',
     },
     right: {
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
-        gap: 4,
+        gap: '4px',
     },
     navBtn: {
         width: 30,
         height: 30,
         padding: 0,
-        color: '#5F6368',
+        color: '#475569',
         borderRadius: 8,
-        '&:hover': { background: '#F1F3F4', color: '#202124' },
+        '&:hover': { background: '#F1F5F9', color: '#0F172A' },
     },
     navIcon: { fontSize: 11 },
     todayBtn: {
@@ -54,10 +54,10 @@ const styles = theme => ({
         fontWeight: 600,
         letterSpacing: '0.04em',
         textTransform: 'none',
-        color: '#5F6368',
-        border: '1px solid #DADCE0',
+        color: '#475569',
+        border: '1px solid #E2E8F0',
         borderRadius: 8,
-        '&:hover': { background: '#F1F3F4', borderColor: '#BDC1C6', color: '#202124' },
+        '&:hover': { background: '#F1F5F9', borderColor: '#CBD5E1', color: '#0F172A' },
     },
     quickBtn: {
         padding: `3px ${theme.spacing.unit * 1.25}px`,
@@ -67,36 +67,37 @@ const styles = theme => ({
         fontWeight: 600,
         letterSpacing: '0.02em',
         textTransform: 'none',
-        color: '#5F6368',
-        border: '1px solid #DADCE0',
+        color: '#475569',
+        border: '1px solid #E2E8F0',
         borderRadius: 8,
-        '&:hover': { background: '#F1F3F4', borderColor: '#BDC1C6', color: '#1A73E8' },
+        '&:hover': { background: '#F1F5F9', borderColor: '#CBD5E1', color: '#1A73E8' },
     },
     dateLabel: {
         display: 'flex',
         alignItems: 'baseline',
-        gap: 5,
+        gap: '5px',
         paddingLeft: theme.spacing.unit * 1.5,
         minWidth: 155,
     },
     dateMonth: {
+        textTransform: 'capitalize',
         fontWeight: 700,
         fontSize: '0.95rem',
-        color: '#202124',
+        color: '#0F172A',
         letterSpacing: '-0.01em',
     },
     dateYear: {
         fontWeight: 400,
         fontSize: '0.9rem',
-        color: '#80868B',
+        color: '#64748B',
     },
     viewGroup: {
         display: 'flex',
-        background: '#F8F9FA',
+        background: '#F8FAFC',
         borderRadius: 8,
         padding: 3,
-        border: '1px solid #DADCE0',
-        gap: 2,
+        border: '1px solid #E2E8F0',
+        gap: '2px',
     },
     viewBtn: {
         minWidth: 'unset',
@@ -105,11 +106,11 @@ const styles = theme => ({
         fontWeight: 600,
         letterSpacing: '0.04em',
         textTransform: 'none',
-        color: '#5F6368',
+        color: '#475569',
         borderRadius: 6,
         lineHeight: 1.4,
         transition: 'all 0.12s ease',
-        '&:hover': { background: '#fff', color: '#202124' },
+        '&:hover': { background: '#fff', color: '#0F172A' },
     },
     viewBtnActive: {
         background: '#1A73E8',
@@ -192,4 +193,4 @@ function CustomToolbar(toolbar) {
 
 CustomToolbar.propTypes = { classes: PropTypes.object.isRequired };
 
-export default withRoot(withStyles(styles)(CustomToolbar));
+export default withStyles(styles)(CustomToolbar);
