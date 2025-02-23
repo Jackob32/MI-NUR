@@ -20,14 +20,14 @@ const styles = (theme) => ({
   table: { minWidth: 500 },
   tableWrapper: { overflowX: 'auto' },
   headerCell: {
-    backgroundColor: '#F8F9FA',
-    color: '#5F6368',
+    backgroundColor: '#F8FAFC',
+    color: '#475569',
     fontWeight: 600,
     fontSize: '0.75rem',
     letterSpacing: '0.02em',
     textTransform: 'none',
     whiteSpace: 'nowrap',
-    borderBottom: '1px solid #DADCE0',
+    borderBottom: '1px solid #E2E8F0',
   },
   actionCell: { whiteSpace: 'nowrap', paddingRight: theme.spacing.unit },
   deleteButton: {
@@ -67,7 +67,7 @@ class Usertable extends React.Component {
             <TableHead>
               <TableRow>
                 {!compact && (
-                  <TableCell className={classes.headerCell} numeric>
+                  <TableCell className={classes.headerCell} align='right'>
                     ID
                   </TableCell>
                 )}
@@ -76,7 +76,7 @@ class Usertable extends React.Component {
                 {!compact && (
                   <TableCell className={classes.headerCell}>Role</TableCell>
                 )}
-                <TableCell className={classes.headerCell} numeric>
+                <TableCell className={classes.headerCell} align='right'>
                   Úvazek
                 </TableCell>
                 <TableCell className={classes.headerCell}>Email</TableCell>

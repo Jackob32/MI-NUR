@@ -18,13 +18,13 @@ export default function UserRow({
 }) {
   return (
     <TableRow key={row.id} hover>
-      {!compact && <TableCell numeric>{row.id}</TableCell>}
+      {!compact && <TableCell align='right'>{row.id}</TableCell>}
       <TableCell>{row.firstname}</TableCell>
       <TableCell>{row.lastname}</TableCell>
       {!compact && (
         <TableCell>{row.type && <RoleBadge type={row.type} />}</TableCell>
       )}
-      <TableCell numeric>
+      <TableCell align='right'>
         <HoursBar
           contracted={Number(row.worktime) || 0}
           scheduled={scheduledHours[row.email] || 0}

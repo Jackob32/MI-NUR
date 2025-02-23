@@ -5,7 +5,7 @@ export default function HoursBar({ contracted, scheduled }) {
     contracted > 0
       ? Math.min(100, Math.round((scheduled / contracted) * 100))
       : 0;
-  const color = pct >= 100 ? '#EA4335' : pct >= 75 ? '#FBBC04' : '#34A853';
+  const color = pct >= 100 ? '#DC2626' : pct >= 75 ? '#D97706' : '#059669';
   return (
     <div style={{ minWidth: 70 }}>
       <div
@@ -20,7 +20,10 @@ export default function HoursBar({ contracted, scheduled }) {
           {contracted} h
         </span>
         {scheduled > 0 && (
-          <span style={{ color: '#94A3B8', fontSize: '0.65rem' }}>
+          <span
+            style={{ color: '#94A3B8', fontSize: '0.65rem' }}
+            title='Naplánováno tento týden'
+          >
             {Math.round(scheduled)}h plán.
           </span>
         )}

@@ -41,7 +41,7 @@ button[disabled].rbc-btn { cursor: not-allowed; }
 
     background: #ffffff;
     border-radius: 8px;
-    border: 1px solid #DADCE0;
+    border: 1px solid #E2E8F0;
     box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04);
     overflow: hidden;
 }

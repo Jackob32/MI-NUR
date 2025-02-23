@@ -15,11 +15,11 @@ export default function RoleBadge({ type }) {
         whiteSpace: 'nowrap',
         background: isManager
           ? 'rgba(26,115,232,0.08)'
-          : 'rgba(52,168,83,0.08)',
-        color: isManager ? '#1A73E8' : '#34A853',
+          : 'rgba(5,150,105,0.08)',
+        color: isManager ? '#1A73E8' : '#059669',
         border: isManager
           ? '1px solid rgba(26,115,232,0.2)'
-          : '1px solid rgba(52,168,83,0.2)',
+          : '1px solid rgba(5,150,105,0.2)',
       }}
     >
       {isManager ? 'Vedoucí' : 'Zaměstnanec'}

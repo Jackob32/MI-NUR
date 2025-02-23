@@ -1,22 +1,5 @@
 import { createMuiTheme } from '@material-ui/core/styles';
-import 'typeface-roboto';
-
-/* ── Google Material colour tokens ─────────────────────────────────────────── */
-const G = {
-  blue: '#1A73E8',
-  blueDk: '#1557B0',
-  blueLt: '#4285F4',
-  green: '#34A853',
-  greenDk: '#1E8E3E',
-  red: '#EA4335',
-  yellow: '#FBBC04',
-  bg: '#F8F9FA',
-  surface: '#FFFFFF',
-  border: '#DADCE0',
-  ink1: '#202124',
-  ink2: '#5F6368',
-  ink3: '#80868B',
-};
+import { COLORS as G } from './constants/colors';
 
 const R = 8; /* global border-radius in px */
 
@@ -29,7 +12,7 @@ const theme = createMuiTheme({
       contrastText: '#ffffff',
     },
     secondary: {
-      light: '#57BB6A',
+      light: G.greenLt,
       main: G.green,
       dark: G.greenDk,
       contrastText: '#ffffff',
@@ -88,7 +71,7 @@ const theme = createMuiTheme({
         fontWeight: 600,
         borderColor: G.border,
         color: G.ink2,
-        '&:hover': { borderColor: '#BDC1C6', background: G.bg },
+        '&:hover': { borderColor: G.borderStrong, background: G.subtle },
       },
       outlinedPrimary: {
         borderColor: G.blue,
@@ -98,7 +81,7 @@ const theme = createMuiTheme({
     },
     MuiAppBar: {
       root: { boxShadow: '0 1px 2px rgba(0,0,0,0.18)' },
-      colorPrimary: { background: '#1C2333' },
+      colorPrimary: { backgroundColor: G.navy },
     },
     MuiTab: {
       root: {
@@ -162,7 +145,7 @@ const theme = createMuiTheme({
     },
     MuiTooltip: {
       tooltip: {
-        backgroundColor: '#3C4043',
+        backgroundColor: G.ink1,
         fontSize: '0.72rem',
         fontWeight: 500,
         borderRadius: 4,
