@@ -1,12 +1,7 @@
 import React from 'react';
-import PropTypes from 'prop-types';
-import Grid from '@material-ui/core/Grid';
 import Checkbox from '@material-ui/core/Checkbox';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Typography from '@material-ui/core/Typography';
-import { withStyles } from '@material-ui/core/styles';
-import withRoot from '../../../withRoot';
-import styles from '../../../styles';
 import { saveSettings, loadSettings } from '../../../storage';
 
 const SETTINGS_KEY = 'employee_notifications';
@@ -39,54 +34,28 @@ class Settings extends React.Component {
   };
 
   render() {
-    const { classes } = this.props;
     return (
-      <div className={classes.pageRoot}>
-        <Grid
-          container
-          direction='column'
-          justify='center'
-          alignItems='center'
-          spacing={8}
-        >
-          <Grid item xs={12} sm={6} md={4} style={{ textAlign: 'left' }}>
-            <Typography
-              variant='subtitle1'
-              color='textSecondary'
-              gutterBottom
-              style={{ fontWeight: 600 }}
-            >
-              Nastavení notifikací
-            </Typography>
-            {NOTIF_OPTIONS.map((opt) => (
-              <Grid item xs={12} key={opt.key}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={!!this.state[opt.key]}
-                      onChange={this.handleChange(opt.key)}
-                      value={opt.key}
-                      color='primary'
-                    />
-                  }
-                  label={opt.label}
+      <div>
+        {NOTIF_OPTIONS.map((opt) => (
+          <div key={opt.key}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={!!this.state[opt.key]}
+                  onChange={this.handleChange(opt.key)}
+                  color='primary'
                 />
-              </Grid>
-            ))}
-            <Typography
-              variant='caption'
-              color='textSecondary'
-              style={{ marginTop: 12, display: 'block' }}
-            >
-              Nastavení jsou uložena automaticky v prohlížeči.
-            </Typography>
-          </Grid>
-        </Grid>
+              }
+              label={opt.label}
+            />
+          </div>
+        ))}
+        <Typography variant='caption' color='textSecondary'>
+          Nastavení se ukládá automaticky v prohlížeči.
+        </Typography>
       </div>
     );
   }
 }
 
-Settings.propTypes = { classes: PropTypes.object.isRequired };
-
-export default withRoot(withStyles(styles)(Settings));
+export default Settings;

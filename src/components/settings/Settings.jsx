@@ -10,7 +10,6 @@ import FormControl from '@material-ui/core/FormControl';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Switch from '@material-ui/core/Switch';
 import { withStyles } from '@material-ui/core/styles';
-import withRoot from '../../withRoot';
 import styles from '../../styles';
 import NotificationSettings from '../../views/employee/pages/settings';
 import { saveSettings, loadSettings } from '../../storage';
@@ -20,6 +19,7 @@ class Settings extends React.Component {
     super(props);
     this.state = {
       edituser: this.props.login,
+      saved: false,
       managerSettings: loadSettings('manager_global', {
         interestMode: false,
         employeeShowCapacity: true,
@@ -33,11 +33,13 @@ class Settings extends React.Component {
     const val = event.target.value;
     this.setState((prevState) => ({
       edituser: { ...prevState.edituser, [prop]: val },
+      saved: false,
     }));
   };
 
   handleSubmit = () => {
     this.props.handleSubmit(this.state.edituser);
+    this.setState({ saved: true });
   };
 
   handleManagerToggle = (key) => (event) => {
@@ -53,7 +55,7 @@ class Settings extends React.Component {
     const { managerSettings } = this.state;
 
     return (
-      <div className={classes.root}>
+      <div className={classes.pageRoot}>
         {this.props.auth === 'employee' && (
           <Paper
             style={{ padding: '16px 24px', marginBottom: 24 }}
@@ -89,7 +91,7 @@ class Settings extends React.Component {
                 <span>
                   <strong>Režim zájmu</strong>
                   {
-                    ' — zaměstnanci vyjadřují zájem, manažer (nebo systém) přiřazuje'
+                    ' — zaměstnanci vyjadřují zájem, vedoucí (nebo systém) přiřazuje'
                   }
                 </span>
               }
@@ -99,11 +101,11 @@ class Settings extends React.Component {
               color='textSecondary'
               style={{ display: 'block', marginTop: 8, maxWidth: 520 }}
             >
-              Pokud je zapnuto, zaměstnanci nemohou přihlásit se ke směně přímo.
+              Pokud je zapnuto, zaměstnanci se nemohou ke směně přihlásit přímo.
               Místo toho vyjadřují zájem pomocí 5 úrovní:{' '}
               <strong>Chci tuto směnu</strong>, <strong>Mohu vzít</strong>,{' '}
               <strong>Jsem k dispozici</strong>, <strong>Raději ne</strong> nebo{' '}
-              <strong>Nemohu</strong>. Manažer pak může přiřadit zaměstnance
+              <strong>Nemohu</strong>. Vedoucí pak může přiřadit zaměstnance
               ručně nebo pomocí automatického přiřazení (automatika přiřazuje
               pouze první tři úrovně).
             </Typography>
@@ -140,7 +142,7 @@ class Settings extends React.Component {
                   </Typography>
                   <Typography variant='caption' color='textSecondary'>
                     Analyzuje všechny směny najednou. Nejdříve obsadí směny,
-                    které mají nejméně dostupných zaměstnanců relative k jejich
+                    které mají nejméně dostupných zaměstnanců vzhledem k jejich
                     kapacitě (nejmenší „prostor pro chybu"). Zabraňuje situaci,
                     kdy snadné směny „ukradnou" zaměstnance těžkým. Zároveň
                     vyvažuje hodiny napříč zaměstnanci.
@@ -264,7 +266,7 @@ class Settings extends React.Component {
               color='textSecondary'
               style={{ display: 'block', marginTop: 12 }}
             >
-              Tato nastavení ovlivňují pouze pohled zaměstnance — manažer vždy
+              Tato nastavení ovlivňují pouze pohled zaměstnance — vedoucí vždy
               vidí vše.
             </Typography>
           </Paper>
@@ -327,6 +329,16 @@ class Settings extends React.Component {
               >
                 Uložit změny
               </Button>
+              {this.state.saved && (
+                <Typography
+                  component='span'
+                  variant='body2'
+                  color='textSecondary'
+                  style={{ display: 'inline', marginLeft: 12 }}
+                >
+                  Uloženo ✓
+                </Typography>
+              )}
             </Grid>
           </Grid>
         </Paper>
@@ -342,4 +354,4 @@ Settings.propTypes = {
   auth: PropTypes.string,
 };
 
-export default withRoot(withStyles(styles)(Settings));
+export default withStyles(styles)(Settings);

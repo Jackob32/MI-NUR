@@ -52,7 +52,7 @@ const styles = theme => ({
     },
     paper: {
         position: 'absolute',
-        zIndex: 1,
+        zIndex: 10,
         marginTop: theme.spacing.unit,
         left: 0,
         right: 0,
@@ -209,8 +209,10 @@ class IntegrationReactSelect extends React.Component {
                         value={this.props.value}
                         onChange={this.props.onChange}
                         onSubmit={this.props.onSubmit}
-                        label="Hledat Uživatele"
-                        placeholder="Hledej Uživatele"
+                        inputId={this.props.id}
+                        placeholder={this.props.label || 'Hledat…'}
+                        noOptionsMessage={() => 'Žádné výsledky'}
+                        isClearable
                     />
                 </NoSsr>
             </div>
