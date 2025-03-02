@@ -1,4 +1,6 @@
 import React from 'react';
+import { loadUsers } from './storage';
+import { getSessionEmail } from './session';
 
 function at(daysFromToday, hour, min = 0) {
   const d = new Date();
@@ -11,7 +13,7 @@ const users = [
   {
     id: 0,
     firstname: 'Pepa',
-    lastname: 'Novak',
+    lastname: 'Novák',
     worktime: 40,
     email: 'pepa.novak@gmail.com',
     phone: '+420721001001',
@@ -22,7 +24,7 @@ const users = [
     firstname: 'Filip',
     lastname: 'Dobře',
     worktime: 20,
-    email: 'Filip.Dobre@gmail.com',
+    email: 'filip.dobre@gmail.com',
     phone: '+420721001002',
     type: 'employee',
   },
@@ -31,7 +33,7 @@ const users = [
     firstname: 'Tomáš',
     lastname: 'Chrian',
     worktime: 30,
-    email: 'PChrianic@gmail.com',
+    email: 'tomas.chrian@gmail.com',
     phone: '+420721001003',
     type: 'employee',
   },
@@ -40,7 +42,7 @@ const users = [
     firstname: 'Honza',
     lastname: 'Správně',
     worktime: 40,
-    email: 'Spavnak@gmail.com',
+    email: 'honza.spravne@gmail.com',
     phone: '+420721001004',
     type: 'employee',
   },
@@ -49,7 +51,7 @@ const users = [
     firstname: 'Ondra',
     lastname: 'Neposlecha',
     worktime: 20,
-    email: 'Ondra.Novakcic@gmail.com',
+    email: 'ondra.neposlecha@gmail.com',
     phone: '+420721001005',
     type: 'employee',
   },
@@ -58,7 +60,7 @@ const users = [
     firstname: 'Petr',
     lastname: 'Novakčič',
     worktime: 30,
-    email: 'Petr.Novakcic@gmail.com',
+    email: 'petr.novakcic@gmail.com',
     phone: '+420721001006',
     type: 'employee',
   },
@@ -67,7 +69,7 @@ const users = [
     firstname: 'Lucie',
     lastname: 'Marková',
     worktime: 20,
-    email: 'Lucie.Markova@gmail.com',
+    email: 'lucie.markova@gmail.com',
     phone: '+420721001007',
     type: 'employee',
   },
@@ -76,7 +78,7 @@ const users = [
     firstname: 'Martin',
     lastname: 'Kovář',
     worktime: 40,
-    email: 'Martin.Kovar@gmail.com',
+    email: 'martin.kovar@gmail.com',
     phone: '+420721001008',
     type: 'employee',
   },
@@ -85,7 +87,7 @@ const users = [
     firstname: 'Jana',
     lastname: 'Horáková',
     worktime: 30,
-    email: 'Jana.Horakova@gmail.com',
+    email: 'jana.horakova@gmail.com',
     phone: '+420721001009',
     type: 'employee',
   },
@@ -94,7 +96,7 @@ const users = [
     firstname: 'Pavel',
     lastname: 'Šimánek',
     worktime: 25,
-    email: 'Pavel.Simanek@gmail.com',
+    email: 'pavel.simanek@gmail.com',
     phone: '+420721001010',
     type: 'employee',
   },
@@ -392,9 +394,46 @@ const EmployeeData = {
   switch: '/manager',
 };
 
-const UserOptions = users.map((u) => ({
-  value: u,
-  label: `${u.firstname} ${u.lastname}`,
-}));
+// Built on demand so users added in user management can be picked too
+const getUserOptions = () =>
+  loadUsers(users).map((u) => ({
+    value: u,
+    label: `${u.firstname} ${u.lastname}`,
+  }));
 
-export { events, users, ManagerData, EmployeeData, UserOptions };
+/* ── Demo sign-in: every stored user can log in; Jan is the built-in manager ── */
+const sameEmail = (a, b) =>
+  !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The user record for an email, or null. Jan (manager) is not in the user list. */
+function findUser(email) {
+  if (sameEmail(email, ManagerData.login.email)) {
+    return { ...ManagerData.login, type: 'manager' };
+  }
+  return loadUsers(users).find((u) => sameEmail(u.email, email)) || null;
+}
+
+/** Route a signed-in user lands on. */
+const homeFor = (user) => (user.type === 'manager' ? '/manager' : '/employee');
+
+/** Signed-in user of the given role, falling back to the demo default. */
+function currentUser(role) {
+  const user = findUser(getSessionEmail());
+  if (user && (user.type === 'manager') === (role === 'manager')) return user;
+  return role === 'manager' ? ManagerData.login : EmployeeData.login;
+}
+
+/** Employees a tester can switch between. */
+const employeeUsers = () => loadUsers(users).filter((u) => u.type !== 'manager');
+
+export {
+  events,
+  users,
+  ManagerData,
+  EmployeeData,
+  getUserOptions,
+  findUser,
+  homeFor,
+  currentUser,
+  employeeUsers,
+};

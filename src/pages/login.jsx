@@ -13,7 +13,17 @@ import Button from '@material-ui/core/Button';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
 import EventNote from '@material-ui/icons/EventNote';
-import { Link } from 'react-router-dom';
+import SupervisorAccount from '@material-ui/icons/SupervisorAccount';
+import Person from '@material-ui/icons/Person';
+import { withRouter } from 'react-router-dom';
+import {
+  ManagerData,
+  EmployeeData,
+  findUser,
+  homeFor,
+  employeeUsers,
+} from '../data';
+import { setSessionEmail } from '../session';
 
 const styles = (theme) => ({
   card: {
@@ -43,7 +53,7 @@ const styles = (theme) => ({
     marginBottom: theme.spacing.unit * 2.5,
     boxShadow: '0 2px 8px rgba(26,115,232,0.30)',
   },
-  appIcon: { fontSize: 32, color: '#fff' },
+  appIcon: { fontSize: '32px', color: '#fff' },
   appTitle: {
     fontWeight: 800,
     color: '#0F172A',
@@ -57,10 +67,18 @@ const styles = (theme) => ({
     fontSize: '0.875rem',
     fontWeight: 400,
   },
+  demoLabel: {
+    display: 'block',
+    marginBottom: theme.spacing.unit,
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    color: '#64748B',
+    textAlign: 'center',
+  },
   demoSection: {
     display: 'flex',
-    gap: theme.spacing.unit * 1.5,
-    marginBottom: theme.spacing.unit * 3,
+    gap: `${theme.spacing.unit * 1.5}px`,
+    marginBottom: theme.spacing.unit * 1.5,
   },
   demoBtn: {
     flex: 1,
@@ -70,7 +88,16 @@ const styles = (theme) => ({
     fontSize: '0.82rem',
     textTransform: 'none',
     letterSpacing: 0,
+    whiteSpace: 'nowrap',
     border: '1.5px solid',
+  },
+  employeePicker: {
+    marginBottom: theme.spacing.unit * 3,
+    '& select': { fontSize: '0.85rem', color: '#475569' },
+  },
+  demoIcon: {
+    fontSize: '18px',
+    marginRight: theme.spacing.unit,
   },
   demoBtnManager: {
     borderColor: '#1A73E8',
@@ -79,15 +106,15 @@ const styles = (theme) => ({
     '&:hover': { background: 'rgba(26,115,232,0.10)', borderColor: '#1557B0' },
   },
   demoBtnEmployee: {
-    borderColor: '#34A853',
-    color: '#34A853',
-    background: 'rgba(52,168,83,0.04)',
-    '&:hover': { background: 'rgba(52,168,83,0.10)', borderColor: '#1E8E3E' },
+    borderColor: '#059669',
+    color: '#059669',
+    background: 'rgba(5,150,105,0.04)',
+    '&:hover': { background: 'rgba(5,150,105,0.10)', borderColor: '#047857' },
   },
   divider: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing.unit * 1.5,
+    gap: `${theme.spacing.unit * 1.5}px`,
     marginBottom: theme.spacing.unit * 2,
     '& hr': {
       flex: 1,
@@ -114,32 +141,27 @@ const styles = (theme) => ({
       boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
     },
     '&$disabled': {
-      background: '#F1F3F4',
+      background: '#F1F5F9',
       boxShadow: 'none',
-      color: '#80868B',
+      color: '#64748B',
     },
   },
+  disabled: {},
   errorText: {
     marginTop: theme.spacing.unit * 1.5,
     fontSize: '0.8rem',
     fontWeight: 500,
-    color: '#EA4335',
+    color: '#DC2626',
     padding: `${theme.spacing.unit}px ${theme.spacing.unit * 1.5}px`,
-    background: 'rgba(234,67,53,0.06)',
+    background: 'rgba(220,38,38,0.06)',
     borderRadius: 8,
-    borderLeft: '3px solid #EA4335',
+    borderLeft: '3px solid #DC2626',
   },
-  footerLink: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    marginTop: theme.spacing.unit * 0.5,
-  },
-  link: {
+  demoNote: {
+    display: 'block',
+    textAlign: 'center',
     color: '#94A3B8',
-    textDecoration: 'none',
-    fontSize: '0.8rem',
-    fontWeight: 500,
-    '&:hover': { color: '#4338CA', textDecoration: 'underline' },
+    fontSize: '0.75rem',
   },
 });
 
@@ -149,23 +171,28 @@ class Login extends React.Component {
   handleChange = (prop) => (event) => {
     this.setState({ [prop]: event.target.value, submitted: false });
   };
+
   handleClickShowPassword = () => {
     this.setState((s) => ({ showPassword: !s.showPassword }));
   };
-  handleClick = () => {
-    this.setState({ submitted: true });
+
+  // Any stored user can sign in (demo: no password check); role picks the view
+  signIn = (email) => {
+    const user = findUser(email);
+    if (!user) return false;
+    setSessionEmail(user.email);
+    this.props.history.push(homeFor(user));
+    return true;
   };
 
-  getRedirect() {
-    if (this.state.username === this.props.manager) return '/manager';
-    if (this.state.username === this.props.employee) return '/employee';
-    return '';
-  }
+  handleSubmit = (event) => {
+    event.preventDefault();
+    if (!this.signIn(this.state.username)) this.setState({ submitted: true });
+  };
 
   render() {
     const { classes } = this.props;
-    const redirect = this.getRedirect();
-    const showError = this.state.submitted && !redirect && this.state.username;
+    const showError = this.state.submitted && this.state.username;
 
     return (
       <Paper className={classes.card} elevation={0}>
@@ -181,25 +208,43 @@ class Login extends React.Component {
           </Typography>
         </div>
 
-        {/* ── Demo quick-login buttons ─────────────────────────── */}
+        <span className={classes.demoLabel}>Vyzkoušejte demo jako</span>
         <div className={classes.demoSection}>
           <Button
-            component={Link}
-            to='/manager'
+            onClick={() => this.signIn(ManagerData.login.email)}
             className={`${classes.demoBtn} ${classes.demoBtnManager}`}
             variant='outlined'
           >
-            🗂 Demo vedoucí
+            <SupervisorAccount className={classes.demoIcon} />
+            Vedoucí
           </Button>
           <Button
-            component={Link}
-            to='/employee'
+            onClick={() => this.signIn(EmployeeData.login.email)}
             className={`${classes.demoBtn} ${classes.demoBtnEmployee}`}
             variant='outlined'
           >
-            👤 Demo zaměstnanec
+            <Person className={classes.demoIcon} />
+            Zaměstnanec
           </Button>
         </div>
+        <TextField
+          select
+          fullWidth
+          value=''
+          onChange={(e) => this.signIn(e.target.value)}
+          SelectProps={{ native: true }}
+          className={classes.employeePicker}
+          inputProps={{ 'aria-label': 'Přihlásit se jako jiný zaměstnanec' }}
+        >
+          <option value='' disabled>
+            …nebo jako kterýkoli zaměstnanec
+          </option>
+          {employeeUsers().map((u) => (
+            <option key={u.email} value={u.email}>
+              {u.firstname} {u.lastname}
+            </option>
+          ))}
+        </TextField>
 
         <div className={classes.divider}>
           <hr />
@@ -207,64 +252,63 @@ class Login extends React.Component {
           <hr />
         </div>
 
-        <TextField
-          label='Email'
-          id='login-username'
-          type='email'
-          value={this.state.username}
-          onChange={this.handleChange('username')}
-          margin='normal'
-          fullWidth
-          autoFocus
-          autoComplete='email'
-          error={!!showError}
-        />
-
-        <FormControl fullWidth margin='normal'>
-          <InputLabel htmlFor='login-password'>Heslo</InputLabel>
-          <Input
-            id='login-password'
-            type={this.state.showPassword ? 'text' : 'password'}
-            value={this.state.password}
-            onChange={this.handleChange('password')}
-            autoComplete='current-password'
-            endAdornment={
-              <InputAdornment position='end'>
-                <IconButton
-                  aria-label='Zobrazit nebo skrýt heslo'
-                  onClick={this.handleClickShowPassword}
-                >
-                  {this.state.showPassword ? <Visibility /> : <VisibilityOff />}
-                </IconButton>
-              </InputAdornment>
-            }
+        <form onSubmit={this.handleSubmit} noValidate>
+          <TextField
+            label='Email'
+            id='login-username'
+            type='email'
+            value={this.state.username}
+            onChange={this.handleChange('username')}
+            margin='normal'
+            fullWidth
+            autoComplete='email'
+            error={!!showError}
           />
-        </FormControl>
 
-        {showError && (
-          <Typography variant='caption' className={classes.errorText}>
-            Uživatel „{this.state.username}" nebyl nalezen.
-          </Typography>
-        )}
+          <FormControl fullWidth margin='normal'>
+            <InputLabel htmlFor='login-password'>Heslo</InputLabel>
+            <Input
+              id='login-password'
+              type={this.state.showPassword ? 'text' : 'password'}
+              value={this.state.password}
+              onChange={this.handleChange('password')}
+              autoComplete='current-password'
+              endAdornment={
+                <InputAdornment position='end'>
+                  <IconButton
+                    aria-label='Zobrazit nebo skrýt heslo'
+                    onClick={this.handleClickShowPassword}
+                  >
+                    {this.state.showPassword ? <Visibility /> : <VisibilityOff />}
+                  </IconButton>
+                </InputAdornment>
+              }
+            />
+          </FormControl>
 
-        <Button
-          fullWidth
-          component={Link}
-          to={redirect}
-          variant='contained'
-          color='primary'
-          className={classes.submitButton}
-          onClick={this.handleClick}
-          disabled={!this.state.username}
-        >
-          Přihlásit se
-        </Button>
+          {showError && (
+            <Typography variant='caption' className={classes.errorText}>
+              Uživatel „{this.state.username}“ nebyl nalezen.
+            </Typography>
+          )}
 
-        <div className={classes.footerLink}>
-          <Link to='/' className={classes.link}>
-            Zapomněli jste heslo?
-          </Link>
-        </div>
+          <Button
+            fullWidth
+            type='submit'
+            variant='contained'
+            color='primary'
+            className={classes.submitButton}
+            classes={{ disabled: classes.disabled }}
+            disabled={!this.state.username}
+          >
+            Přihlásit se
+          </Button>
+        </form>
+
+        <Typography className={classes.demoNote}>
+          Ukázková aplikace: heslo se neověřuje, data zůstávají jen ve vašem
+          prohlížeči.
+        </Typography>
       </Paper>
     );
   }
@@ -272,8 +316,7 @@ class Login extends React.Component {
 
 Login.propTypes = {
   classes: PropTypes.object.isRequired,
-  manager: PropTypes.string.isRequired,
-  employee: PropTypes.string.isRequired,
+  history: PropTypes.shape({ push: PropTypes.func.isRequired }).isRequired,
 };
 
-export default withStyles(styles)(Login);
+export default withRouter(withStyles(styles)(Login));

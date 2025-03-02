@@ -1,67 +1,75 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import Navigation from '../../components/navigation/Navigation';
-import Grid from '@material-ui/core/Grid';
-import { Route, Switch } from 'react-router-dom';
-import Profile from '../../components/profile/Profile';
-import Settings from './pages/settings';
-import Home from './pages/home';
-
 import { withStyles } from '@material-ui/core/styles';
-import withRoot from '../../withRoot';
+import { Route, Switch } from 'react-router-dom';
+import Navigation from '../../components/navigation/Navigation';
+import Settings from '../../components/settings/Settings';
+import Home from './pages/home';
 import styles from '../../styles';
-
-import {EmployeeData as Data} from '../../data'
-
-
+import {
+  EmployeeData as Data,
+  currentUser,
+  findUser,
+  employeeUsers,
+} from '../../data';
+import { setSessionEmail } from '../../session';
 
 class Employee extends React.Component {
-    state = {
-        navData:Data,
-        open: false,
-    };
-    handleSubmit = (user) => {
-        this.setState({
-            navData: {...this.state.navData,
-                login: user
-            },
+  state = { navData: { ...Data, login: currentUser('employee') } };
 
-        });
-    };
+  // Demo helper: act as another employee without going through login
+  handleSwitchUser = (email) => {
+    const user = findUser(email);
+    if (!user) return;
+    setSessionEmail(user.email);
+    this.setState((prev) => ({ navData: { ...prev.navData, login: user } }));
+  };
 
-    render() {
-        const { classes } = this.props;
+  handleSubmit = (user) => {
+    this.setState((prev) => ({ navData: { ...prev.navData, login: user } }));
+  };
 
-        return (
-            <div className={classes.root}>
-                  <Grid
-                    container
-                    direction="row"
-                    justify="center"
+  render() {
+    const { classes } = this.props;
+    const { navData } = this.state;
 
-                >
-                    <Grid item xs={8}>
-                        <Navigation data={this.state.navData} bell={true}/>
-                    </Grid>
-
-                    <Grid item xs={8}>
-                        <Switch>
-                            <Route path={'/employee'} component={Home} exact />
-
-                            <Route path={'/employee/profile'} render={(props) => <Profile {...props} login={this.state.navData.login} handleSubmit={this.handleSubmit} />} />
-
-                            <Route path={'/employee/settings'} component={Settings} />
-                        </Switch>
-
-                    </Grid>
-                </Grid>
-            </div>
-        );
-    }
+    return (
+      <div className={classes.root}>
+        <Navigation
+          data={navData}
+          switchUsers={employeeUsers()}
+          onSwitchUser={this.handleSwitchUser}
+        />
+        <main className={classes.shell}>
+          <Switch>
+            <Route
+              path='/employee'
+              exact
+              render={(props) => (
+                // key: a fresh calendar and stats for each user
+                <Home {...props} key={navData.login.email} user={navData.login} />
+              )}
+            />
+            <Route
+              path='/employee/settings'
+              render={(props) => (
+                <Settings
+                  {...props}
+                  auth='employee'
+                  login={navData.login}
+                  handleSubmit={this.handleSubmit}
+                />
+              )}
+            />
+          </Switch>
+        </main>
+      </div>
+    );
+  }
 }
 
 Employee.propTypes = {
-    classes: PropTypes.object.isRequired,
+  classes: PropTypes.object.isRequired,
 };
 
-export default withRoot(withStyles(styles)(Employee));
+export default withStyles(styles)(Employee);

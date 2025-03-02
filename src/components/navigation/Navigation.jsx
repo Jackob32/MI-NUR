@@ -11,13 +11,21 @@ import Avatar from '@material-ui/core/Avatar';
 import Tooltip from '@material-ui/core/Tooltip';
 import EventNote from '@material-ui/icons/EventNote';
 import ExitToApp from '@material-ui/icons/ExitToApp';
-import { Link } from 'react-router-dom';
+import SwapHoriz from '@material-ui/icons/SwapHoriz';
+import Menu from '@material-ui/core/Menu';
+import MenuItem from '@material-ui/core/MenuItem';
+import ListSubheader from '@material-ui/core/ListSubheader';
+import { Link, withRouter } from 'react-router-dom';
 
 const styles = (theme) => ({
   appBar: {
     marginBottom: theme.spacing.unit * 2.5,
   },
   toolbar: {
+    maxWidth: 1320,
+    width: '100%',
+    margin: '0 auto',
+    boxSizing: 'border-box',
     paddingLeft: theme.spacing.unit * 3,
     paddingRight: theme.spacing.unit * 3,
     minHeight: 58,
@@ -27,6 +35,7 @@ const styles = (theme) => ({
     alignItems: 'center',
     marginRight: theme.spacing.unit * 4,
     flexShrink: 0,
+    [theme.breakpoints.down('xs')]: { marginRight: theme.spacing.unit },
   },
   brandIconWrap: {
     width: 30,
@@ -49,24 +58,28 @@ const styles = (theme) => ({
     letterSpacing: '-0.02em',
     whiteSpace: 'nowrap',
     fontSize: '1rem',
+    [theme.breakpoints.down('xs')]: { display: 'none' },
   },
   tabs: {
     flexGrow: 1,
+    minWidth: 0,
   },
   tab: {
     minWidth: 'auto',
     opacity: 0.7,
     paddingLeft: theme.spacing.unit * 2,
     paddingRight: theme.spacing.unit * 2,
-    '&$selected': { opacity: 1 },
     [theme.breakpoints.up('sm')]: { minWidth: 110 },
+  },
+  selected: {
+    opacity: 1,
   },
   userSection: {
     display: 'flex',
     alignItems: 'center',
     flexShrink: 0,
     marginLeft: theme.spacing.unit * 2,
-    gap: theme.spacing.unit,
+    gap: `${theme.spacing.unit}px`,
   },
   avatar: {
     width: 34,
@@ -116,15 +129,26 @@ const styles = (theme) => ({
   },
 });
 
-class Navigation extends React.Component {
-  state = { value: 0 };
+// The active tab follows the URL, so reloads and deep links highlight the right tab.
+function activeTab(tabs, pathname) {
+  const match = tabs.find((tab) => tab.to === pathname);
+  return match ? match.value : tabs[0].value;
+}
 
-  handleChange = (event, value) => {
-    this.setState({ value });
+class Navigation extends React.Component {
+  state = { switchAnchor: null };
+
+  openSwitch = (event) => this.setState({ switchAnchor: event.currentTarget });
+
+  closeSwitch = () => this.setState({ switchAnchor: null });
+
+  switchTo = (email) => {
+    this.closeSwitch();
+    this.props.onSwitchUser(email);
   };
 
   render() {
-    const { classes } = this.props;
+    const { classes, location } = this.props;
     const { firstname, lastname } = this.props.data.login;
     const initials =
       `${firstname.charAt(0)}${lastname.charAt(0)}`.toUpperCase();
@@ -146,10 +170,11 @@ class Navigation extends React.Component {
           </div>
 
           <Tabs
-            value={this.state.value}
-            onChange={this.handleChange}
+            value={activeTab(this.props.data.tabs, location.pathname)}
             indicatorColor='secondary'
             textColor='inherit'
+            variant='scrollable'
+            scrollButtons='off'
             className={classes.tabs}
           >
             {this.props.data.tabs.map((tab) => (
@@ -160,6 +185,7 @@ class Navigation extends React.Component {
                 component={Link}
                 to={tab.to}
                 className={classes.tab}
+                classes={{ selected: classes.selected }}
               />
             ))}
           </Tabs>
@@ -175,6 +201,37 @@ class Navigation extends React.Component {
             >
               {firstname} {lastname}
             </Typography>
+            {this.props.switchUsers && (
+              <>
+                <Tooltip title='Přepnout zaměstnance (demo)' placement='bottom'>
+                  <Button
+                    color='inherit'
+                    size='small'
+                    className={classes.logoutButton}
+                    onClick={this.openSwitch}
+                    aria-label='Přepnout zaměstnance'
+                  >
+                    <SwapHoriz />
+                  </Button>
+                </Tooltip>
+                <Menu
+                  anchorEl={this.state.switchAnchor}
+                  open={!!this.state.switchAnchor}
+                  onClose={this.closeSwitch}
+                >
+                  <ListSubheader>Přepnout na zaměstnance</ListSubheader>
+                  {this.props.switchUsers.map((u) => (
+                    <MenuItem
+                      key={u.email}
+                      selected={u.email === this.props.data.login.email}
+                      onClick={() => this.switchTo(u.email)}
+                    >
+                      {u.firstname} {u.lastname}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </>
+            )}
             <div className={classes.sep} />
             <Tooltip title='Odhlásit se' placement='bottom'>
               <Button
@@ -197,6 +254,8 @@ class Navigation extends React.Component {
 
 Navigation.propTypes = {
   classes: PropTypes.object.isRequired,
+  location: PropTypes.shape({ pathname: PropTypes.string.isRequired })
+    .isRequired,
   data: PropTypes.shape({
     tabs: PropTypes.arrayOf(
       PropTypes.shape({
@@ -211,6 +270,10 @@ Navigation.propTypes = {
     }).isRequired,
     logout: PropTypes.string.isRequired,
   }).isRequired,
+  switchUsers: PropTypes.arrayOf(
+    PropTypes.shape({ email: PropTypes.string.isRequired }),
+  ),
+  onSwitchUser: PropTypes.func,
 };
 
-export default withStyles(styles)(Navigation);
+export default withRouter(withStyles(styles)(Navigation));
