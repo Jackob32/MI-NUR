@@ -1,6 +1,7 @@
 /* ─── localStorage persistence helpers ──────────────────────────────────────── */
-const EVENTS_KEY  = 'shifts_events_v1';
-const USERS_KEY   = 'shifts_users_v1';
+// v2: v1 data could hold duplicate shift ids (drag-and-drop bug) and old seed emails
+const EVENTS_KEY  = 'shifts_events_v2';
+const USERS_KEY   = 'shifts_users_v2';
 const SETTINGS_PFX = 'shifts_settings_v1_';
 
 export function saveEvents(events) {

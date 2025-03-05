@@ -2,7 +2,6 @@ import React, { Component } from 'react';
 import BigCalendar from 'react-big-calendar';
 import moment from 'moment';
 import './Cal.css';
-import withRoot from '../../withRoot';
 import styles from '../../styles';
 import { withStyles } from '@material-ui/core/styles';
 import PropTypes from 'prop-types';
@@ -16,18 +15,15 @@ import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
 import Input from '@material-ui/core/Input';
 import InputLabel from '@material-ui/core/InputLabel';
-import { events, users as rows, UserOptions } from '../../data';
+import { events, users as rows, getUserOptions } from '../../data';
 import FormControl from '@material-ui/core/FormControl';
 import Usertable from '../usertable/Usertable';
 import Autocomplete from '../autocomplete/Autocomplete';
-import red from '@material-ui/core/colors/red';
-import green from '@material-ui/core/colors/green';
-import orange from '@material-ui/core/colors/orange';
-import grey from '@material-ui/core/colors/grey';
+import StatCard from '../common/StatCard';
+import { COLORS, STATUS, mix } from '../../constants/colors';
 import Toolbar from './Toolbar';
 import Event from './Event';
 import update from 'immutability-helper';
-import 'typeface-roboto';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import {
@@ -35,6 +31,7 @@ import {
   exportShiftsToCSV,
   formatDuration,
 } from '../../functions';
+import { moveShift, nextShiftId, parseCapacity } from '../../utils/events';
 import {
   SHIFT_COLORS,
   INTEREST_LABELS,
@@ -46,7 +43,7 @@ import {
 import { saveEvents, loadEvents, loadUsers } from '../../storage';
 import FormControlLabel from '@material-ui/core/FormControlLabel/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox/Checkbox';
-import FormGroup from '@material-ui/core/FormGroup/FormGroup';
+import Switch from '@material-ui/core/Switch';
 import Lock from '@material-ui/icons/Lock';
 import LockOpen from '@material-ui/icons/LockOpen';
 import Typography from '@material-ui/core/Typography/Typography';
@@ -57,21 +54,18 @@ import CheckCircleIcon from '@material-ui/icons/CheckCircle';
 import ErrorIcon from '@material-ui/icons/Error';
 import InfoIcon from '@material-ui/icons/Info';
 import CloseIcon from '@material-ui/icons/Close';
-import amber from '@material-ui/core/colors/amber';
 import WarningIcon from '@material-ui/icons/Warning';
 import Snackbar from '@material-ui/core/Snackbar/Snackbar';
 import GetApp from '@material-ui/icons/GetApp';
 import FileCopy from '@material-ui/icons/FileCopy';
-import 'moment/locale/cs';
 
-moment.locale('cs');
 
 /* ─── Snackbar component ────────────────────────────────────────────────────── */
 const styles1 = (theme) => ({
-  success: { backgroundColor: green[600] },
+  success: { backgroundColor: COLORS.green },
   error: { backgroundColor: theme.palette.error.dark },
   info: { backgroundColor: theme.palette.primary.dark },
-  warning: { backgroundColor: amber[700] },
+  warning: { backgroundColor: COLORS.amber },
   icon: { fontSize: 20 },
   iconVariant: { opacity: 0.9, marginRight: theme.spacing.unit },
   message: { display: 'flex', alignItems: 'center' },
@@ -113,7 +107,27 @@ function MySnackbarContent(props) {
 }
 const MySnackbarContentWrapper = withStyles(styles1)(MySnackbarContent);
 
+/* ─── Czech plurals: 1 směna, 2–4 směny, 0 / 5+ směn ───────────────────────── */
+const shiftsWord = (n) =>
+  n === 1 ? 'směna' : n >= 2 && n <= 4 ? 'směny' : 'směn';
+const understaffedPhrase = (n) =>
+  n === 1
+    ? 'směna je obsazena'
+    : n >= 2 && n <= 4
+      ? 'směny jsou obsazeny'
+      : 'směn je obsazeno';
+
 /* ─── Calendar setup ────────────────────────────────────────────────────────── */
+// Labels react-big-calendar renders itself (agenda headers, overflow link)
+const CAL_MESSAGES = {
+  date: 'Datum',
+  time: 'Čas',
+  event: 'Směna',
+  allDay: 'Celý den',
+  noEventsInRange: ' ',
+  showMore: (total) => `+${total} další`,
+};
+
 const localizer = BigCalendar.momentLocalizer(moment);
 const DragAndDropCalendar = withDragAndDrop(BigCalendar);
 
@@ -126,6 +140,12 @@ class Cal extends Component {
   }
   componentWillUnmount() {
     document.removeEventListener('keydown', this.handleKeyDown);
+  }
+  // Lets a parent (employee stats) follow sign-ups without reloading storage
+  componentDidUpdate(prevProps, prevState) {
+    if (prevState.events !== this.state.events && this.props.onEventsChange) {
+      this.props.onEventsChange(this.state.events);
+    }
   }
 
   /* ── Keyboard shortcuts ─────────────────────────────────────────────────── */
@@ -174,7 +194,8 @@ class Cal extends Component {
   /* ── Snackbar helpers ───────────────────────────────────────────────────── */
   openSuccess = (text) =>
     this.setState({ openSuccess: true, SuccessText: text });
-  openUndo = (text) => this.setState({ openUndo: true, UndoText: text });
+  openUndo = (text, undoAction) =>
+    this.setState({ openUndo: true, UndoText: text, undoAction });
   openError = (text) => this.setState({ openError: true, ErrorText: text });
 
   handleSnackClose = () =>
@@ -226,8 +247,8 @@ class Cal extends Component {
       newShiftRepeat,
       newShiftRepeatWeeks,
     } = this.state;
-    const capacity = parseInt(newShiftCapacity, 10);
-    if (!newShiftTitle || !capacity || capacity < 1) return;
+    const capacity = parseCapacity(newShiftCapacity);
+    if (!newShiftTitle || !capacity) return;
     if (
       pendingSlot &&
       new Date(pendingSlot.start) >= new Date(pendingSlot.end)
@@ -305,7 +326,7 @@ class Cal extends Component {
         return;
       }
       this.setState({
-        searchEmployee: '',
+        searchEmployee: null,
         dialoginfo: {
           ...this.state.dialoginfo,
           employees: [...this.state.dialoginfo.employees, user],
@@ -361,24 +382,16 @@ class Cal extends Component {
 
   /* ── Bulk copy current week ──────────────────────────────────────────────── */
   handleBulkCopyWeek = () => {
-    const { currentDate, currentView } = this.state;
-    let start, end;
-    if (currentView === 'week') {
-      start = moment(currentDate).startOf('isoWeek').toDate();
-      end = moment(currentDate).endOf('isoWeek').toDate();
-    } else if (currentView === 'day') {
-      start = moment(currentDate).startOf('day').toDate();
-      end = moment(currentDate).endOf('day').toDate();
-    } else {
-      start = moment(currentDate).startOf('month').toDate();
-      end = moment(currentDate).endOf('month').toDate();
-    }
+    // Always the week containing the current date: copying a whole month one
+    // week forward would stack overlapping duplicates.
+    const start = moment(this.state.currentDate).startOf('isoWeek').toDate();
+    const end = moment(this.state.currentDate).endOf('isoWeek').toDate();
 
     const toCopy = this.state.events.filter(
       (e) => new Date(e.start) >= start && new Date(e.start) <= end,
     );
     if (toCopy.length === 0) {
-      this.openError('Žádné směny k zkopírování v aktuálním zobrazení.');
+      this.openError('V tomto týdnu nejsou žádné směny ke zkopírování.');
       return;
     }
 
@@ -401,12 +414,22 @@ class Cal extends Component {
       }),
       () => saveEvents(this.state.events),
     );
-    this.openSuccess(`Zkopírováno ${copies.length} směn na příští týden`);
+    this.openSuccess(
+      `Na příští týden zkopírováno: ${copies.length} ${shiftsWord(copies.length)}`,
+    );
   };
 
   handleSubmit = () => {
-    const { dialoginfo } = this.state;
-    if (new Date(dialoginfo.start) >= new Date(dialoginfo.end)) {
+    const capacity = parseCapacity(this.state.dialoginfo.capacity);
+    if (!capacity) {
+      this.openError('Kapacita musí být celé číslo alespoň 1.');
+      return;
+    }
+    const dialoginfo = { ...this.state.dialoginfo, capacity };
+    const start = new Date(dialoginfo.start);
+    const end = new Date(dialoginfo.end);
+    // a cleared datetime field yields an Invalid Date, which compares as false
+    if (isNaN(start) || isNaN(end) || start >= end) {
       this.openError('Začátek směny musí být před koncem.');
       return;
     }
@@ -432,16 +455,19 @@ class Cal extends Component {
     this.handleClose();
   };
 
-  handleUserDelete = (x) => {
-    const index = this.state.dialoginfo.employees.findIndex(
-      (item) => item.id === x,
+  handleUserDelete = (id) => {
+    const before = this.state.dialoginfo.employees;
+    this.setState((prev) => ({
+      dialoginfo: {
+        ...prev.dialoginfo,
+        employees: before.filter((e) => e.id !== id),
+      },
+    }));
+    this.openUndo('Zaměstnanec odebrán ze směny', () =>
+      this.setState((prev) => ({
+        dialoginfo: { ...prev.dialoginfo, employees: before },
+      })),
     );
-    const array = [...this.state.dialoginfo.employees];
-    array.splice(index, 1);
-    this.setState({
-      dialoginfo: { ...this.state.dialoginfo, employees: array },
-    });
-    this.openUndo('Odstranili jste uživatele ze směny');
   };
 
   handleDialogChange = (prop) => (event) => {
@@ -463,37 +489,27 @@ class Cal extends Component {
     );
     const array = [...this.state.events];
     const [removed] = array.splice(index, 1);
-    this.setState(
-      {
-        events: array,
-        lastDeletedEvent: removed,
-        lastDeletedIndex: index,
-        isConfirmDeleteOpen: false,
-      },
-      () => saveEvents(this.state.events),
+    this.setState({ events: array, isConfirmDeleteOpen: false }, () =>
+      saveEvents(this.state.events),
     );
     this.handleClose();
-    this.openUndo(`Směna "${removed.title}" byla smazána`);
+    this.openUndo(`Směna „${removed.title}“ byla smazána`, () =>
+      this.setState(
+        (prev) => {
+          const events = [...prev.events];
+          events.splice(index, 0, removed);
+          return { events };
+        },
+        () => saveEvents(this.state.events),
+      ),
+    );
   };
 
   /* ── Functional undo (#2) ───────────────────────────────────────────────── */
-  handleUndoDelete = () => {
-    const { lastDeletedEvent, lastDeletedIndex } = this.state;
-    if (lastDeletedEvent !== null) {
-      const evts = [...this.state.events];
-      evts.splice(lastDeletedIndex, 0, lastDeletedEvent);
-      this.setState(
-        {
-          events: evts,
-          lastDeletedEvent: null,
-          lastDeletedIndex: -1,
-          openUndo: false,
-        },
-        () => saveEvents(this.state.events),
-      );
-    } else {
-      this.setState({ openUndo: false });
-    }
+  handleUndo = () => {
+    const { undoAction } = this.state;
+    this.setState({ openUndo: false, undoAction: null });
+    if (undoAction) undoAction();
   };
 
   /* ── Employee: click shift ──────────────────────────────────────────────── */
@@ -547,12 +563,9 @@ class Cal extends Component {
     this.setState({ events: updatedEvents, isShiftDetailOpen: false }, () =>
       saveEvents(this.state.events),
     );
-    const msgs = {
-      want: 'Zájem o směnu byl uložen ✓',
-      ok: 'Dostupnost byla uložena',
-      no: 'Nedostupnost byla uložena',
-    };
-    this.openSuccess(level ? msgs[level] : 'Zájem byl odebrán');
+    this.openSuccess(
+      level ? `Uloženo: ${INTEREST_LABELS[level]}` : 'Zájem byl odebrán',
+    );
   };
 
   /* ── Employee: enroll / unenroll (#16 capacity enforcement) ────────────── */
@@ -582,7 +595,9 @@ class Cal extends Component {
       );
       this.openSuccess('Odhlásili jste se ze směny');
     } else if (currentEvent.employees.length < currentEvent.capacity) {
-      const user = rows.find((x) => x.email === this.props.searchEmployee);
+      const user = loadUsers(rows).find(
+        (x) => x.email === this.props.searchEmployee,
+      );
       if (!user) return;
       this.setState(
         {
@@ -672,7 +687,7 @@ class Cal extends Component {
       mode === 'balanced' ? this._computeScheduledHours() : null;
 
     const interested = [...(event.interests || [])]
-      .filter((i) => (INTEREST_PRIORITY[i.level] || 99) < 99)
+      .filter((i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99)
       .sort((a, b) => {
         const hourDiff = currentHours
           ? (currentHours[a.email] || 0) - (currentHours[b.email] || 0)
@@ -714,7 +729,7 @@ class Cal extends Component {
       () => saveEvents(this.state.events),
     );
     this.openSuccess(
-      `Přiřazeno ${assigned.length - event.employees.length} zaměstnanců`,
+      `Nová přiřazení: ${assigned.length - event.employees.length}`,
     );
   };
 
@@ -729,7 +744,7 @@ class Cal extends Component {
         (e) =>
           !e.locked &&
           e.interests &&
-          e.interests.some((i) => (INTEREST_PRIORITY[i.level] || 99) < 99),
+          e.interests.some((i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99),
       )
       .sort((a, b) => new Date(a.start) - new Date(b.start));
 
@@ -747,7 +762,7 @@ class Cal extends Component {
       const event = updatedEvents[evIdx];
 
       const interested = [...(event.interests || [])]
-        .filter((i) => (INTEREST_PRIORITY[i.level] || 99) < 99)
+        .filter((i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99)
         .sort((a, b) => {
           const prioA = INTEREST_PRIORITY[a.level] ?? 99;
           const prioB = INTEREST_PRIORITY[b.level] ?? 99;
@@ -794,7 +809,7 @@ class Cal extends Component {
       saveEvents(this.state.events),
     );
     this.openSuccess(
-      `Auto-přiřazení: ${assignedCount} přiřazení v ${sorted.length} směnách`,
+      `Auto-přiřazení hotovo – nová přiřazení: ${assignedCount} (posouzené směny: ${sorted.length})`,
     );
   };
 
@@ -929,7 +944,7 @@ class Cal extends Component {
       saveEvents(this.state.events),
     );
     this.openSuccess(
-      `MRV: přiřazeno ${assignedCount} zaměstnanců v ${candidates.length} směnách`,
+      `MRV hotovo – nová přiřazení: ${assignedCount} (posouzené směny: ${candidates.length})`,
     );
   };
 
@@ -944,34 +959,35 @@ class Cal extends Component {
     return hours;
   };
 
-  /* ── Lock / unlock with count (#19) ────────────────────────────────────── */
-  manageLock = (lock) => {
-    let start, end;
-    const date = this.state.currentDate;
-    const view = this.state.currentView;
-
-    if (view === 'day') {
-      start = moment(date).startOf('day');
-      end = moment(date).endOf('day');
-    } else if (view === 'week') {
-      start = moment(date).startOf('isoWeek');
-      end = moment(date).endOf('isoWeek');
-    } else if (view === 'month') {
-      start = moment(date).startOf('month').subtract(7, 'days');
-      end = moment(date).endOf('month').add(7, 'days');
-    } else {
-      start = moment(date).startOf('day');
-      end = moment(date).endOf('day').add(1, 'month');
+  /* ── Lock / unlock everything in the visible range (#19) ────────────────── */
+  visibleRange = () => {
+    const { currentDate, currentView } = this.state;
+    const unit = { day: 'day', week: 'isoWeek', month: 'month' }[currentView];
+    if (unit) {
+      return {
+        start: moment(currentDate).startOf(unit).toDate(),
+        end: moment(currentDate).endOf(unit).toDate(),
+      };
     }
+    // Agenda lists 30 days from the current date
+    return {
+      start: moment(currentDate).startOf('day').toDate(),
+      end: moment(currentDate).add(30, 'days').endOf('day').toDate(),
+    };
+  };
 
-    const count = this.state.events.filter(
-      (ev) => ev.start >= start && ev.end <= end,
+  isInRange = (ev, range) =>
+    new Date(ev.start) >= range.start && new Date(ev.start) <= range.end;
+
+  manageLock = (lock) => {
+    const range = this.visibleRange();
+    const count = this.state.events.filter((ev) =>
+      this.isInRange(ev, range),
     ).length;
-
     this.setState(
       (prevState) => ({
         events: prevState.events.map((ev) =>
-          ev.start >= start && ev.end <= end ? { ...ev, locked: lock } : ev,
+          this.isInRange(ev, range) ? { ...ev, locked: lock } : ev,
         ),
       }),
       () => saveEvents(this.state.events),
@@ -980,23 +996,10 @@ class Cal extends Component {
   };
 
   handleLock = () => {
-    const { currentDate, currentView } = this.state;
-    let start, end;
-    if (currentView === 'day') {
-      start = moment(currentDate).startOf('day').toDate();
-      end = moment(currentDate).endOf('day').toDate();
-    } else if (currentView === 'week') {
-      start = moment(currentDate).startOf('isoWeek').toDate();
-      end = moment(currentDate).endOf('isoWeek').toDate();
-    } else {
-      start = moment(currentDate).startOf('month').toDate();
-      end = moment(currentDate).endOf('month').toDate();
-    }
-
+    const range = this.visibleRange();
     const understaffed = this.state.events.filter(
       (ev) =>
-        new Date(ev.start) >= start &&
-        new Date(ev.start) <= end &&
+        this.isInRange(ev, range) &&
         ev.capacity > 0 &&
         ev.employees.length < ev.capacity * 0.5,
     ).length;
@@ -1008,27 +1011,27 @@ class Cal extends Component {
       });
     } else {
       const count = this.manageLock(true);
-      this.openSuccess(`Uzamčeno ${count} směn`);
+      this.openSuccess(`Uzamčeno: ${count} ${shiftsWord(count)}`);
     }
   };
 
   confirmLock = () => {
     const count = this.manageLock(true);
     this.setState({ isLockWarningOpen: false });
-    this.openSuccess(`Uzamčeno ${count} směn`);
+    this.openSuccess(`Uzamčeno: ${count} ${shiftsWord(count)}`);
   };
 
   handleOpen = () => {
     const count = this.manageLock(false);
-    this.openSuccess(`Odemčeno ${count} směn`);
+    this.openSuccess(`Odemčeno: ${count} ${shiftsWord(count)}`);
   };
 
   /* ── Drag/resize ────────────────────────────────────────────────────────── */
   resizeEvent = ({ event, start, end }) => {
-    const nextEvents = this.state.events.map((ev) =>
-      ev.id === event.id ? { ...ev, start, end } : ev,
+    this.setState(
+      (prev) => ({ events: moveShift(prev.events, event.id, { start, end }) }),
+      () => saveEvents(this.state.events),
     );
-    this.setState({ events: nextEvents }, () => saveEvents(this.state.events));
   };
 
   moveEvent = ({ event, start, end, isAllDay: droppedOnAllDaySlot }) => {
@@ -1038,81 +1041,55 @@ class Cal extends Component {
         : !event.allDay && droppedOnAllDaySlot
           ? true
           : event.allDay;
-    const nextEvents = [...this.state.events];
-    nextEvents.splice(nextEvents.indexOf(event), 1, {
-      ...event,
-      start,
-      end,
-      allDay,
-    });
-    this.setState({ events: nextEvents }, () => saveEvents(this.state.events));
+    // `event` is the calendar's display copy: update the stored shift by id
+    this.setState(
+      (prev) => ({
+        events: moveShift(prev.events, event.id, { start, end, allDay }),
+      }),
+      () => saveEvents(this.state.events),
+    );
   };
 
   /* ── Event colour (#7 custom colors) ───────────────────────────────────── */
-  eventStyleGetter = (event, start, end, isSelected) => {
-    let backgroundColor;
+  eventStyleGetter = (event) => {
+    const filled = event.employees.length;
+    const solid = (backgroundColor) => ({
+      // no `border` shorthand: it would clash with borderLeft when a tile turns light
+      style: { backgroundColor, color: 'white', borderRadius: '6px' },
+    });
 
-    if (event.color) {
-      backgroundColor = event.color;
-    } else if (this.props.auth === 'manager') {
-      if (event.employees.length === event.capacity)
-        backgroundColor = green[500];
-      else if (
-        event.employees.length === 0 ||
-        event.employees.length > event.capacity
-      )
-        backgroundColor = red[500];
-      else backgroundColor = orange[500];
-    } else {
-      if (this.props.interestMode) {
-        const myEmail = this.props.searchEmployee;
-        const myInterest = (event.interests || []).find(
-          (i) => i.email === myEmail,
-        );
-        if (event.employees.some((e) => e.email === myEmail)) {
-          backgroundColor = green[600];
-        } else if (myInterest) {
-          const lvl = myInterest.level;
-          if (lvl === 'want') backgroundColor = '#059669';
-          else if (lvl === 'can') backgroundColor = '#0284C7';
-          else if (lvl === 'available') backgroundColor = '#6B7280';
-          else if (lvl === 'prefer_not') backgroundColor = amber[700];
-          else backgroundColor = '#94A3B8';
-        } else {
-          backgroundColor = grey[500];
-        }
-      } else {
-        backgroundColor = grey[500];
-        if (isSelected) backgroundColor = grey[700];
-        if (event.employees.length >= event.capacity) {
-          backgroundColor = red[500];
-          if (isSelected) backgroundColor = red[700];
-        }
-        if (
-          event.employees.filter((e) => e.email === this.props.searchEmployee)
-            .length > 0
-        ) {
-          backgroundColor = green[500];
-          if (isSelected) backgroundColor = green[700];
-        }
-      }
+    if (this.props.auth === 'manager') {
+      if (event.color) return solid(event.color);
+      if (filled === event.capacity) return solid(STATUS.full);
+      if (filled === 0 || filled > event.capacity) return solid(STATUS.empty);
+      return solid(STATUS.partial);
     }
 
-    return {
-      style: {
-        backgroundColor,
-        borderRadius: '5px',
-        color: 'white',
-        border: '6px',
-      },
-    };
+    // Employee view. Solid tiles are facts (assigned / open / full); a light
+    // tile with a coloured edge is only my expressed interest, so "Chci" can
+    // never be mistaken for being on the shift. Manager colours don't apply.
+    if (event._mine) return solid(STATUS.mine);
+    if (event._myLevel) {
+      const c = INTEREST_COLORS[event._myLevel] || COLORS.slate;
+      return {
+        className: 'shift-tentative',
+        style: {
+          backgroundColor: mix(c, '#FFFFFF', 0.85),
+          color: mix(c, COLORS.ink1, 0.35),
+          borderRadius: '6px',
+          borderLeft: `4px solid ${c}`,
+        },
+      };
+    }
+    return solid(filled >= event.capacity ? STATUS.booked : STATUS.open);
   };
 
   /* ── Constructor ────────────────────────────────────────────────────────── */
   constructor(props) {
     super(props);
+    const storedEvents = loadEvents(events);
     this.state = {
-      events: loadEvents(events),
+      events: storedEvents,
       firstevent: true,
       openSuccess: false,
       SuccessText: '',
@@ -1132,8 +1109,9 @@ class Cal extends Component {
         color: null,
       },
       currentDate: new Date(),
-      currentView: 'week',
-      idcnt: events.length,
+      // Phones get the day view; a 7-column week is unreadable at 375px
+      currentView: window.innerWidth < 600 ? 'day' : 'week',
+      idcnt: nextShiftId(storedEvents) - 1,
       isCreateModalOpen: false,
       newShiftTitle: '',
       newShiftCapacity: '',
@@ -1147,9 +1125,8 @@ class Cal extends Component {
       shiftDetailEvent: null,
       isLockWarningOpen: false,
       lockWarningUnderstaffed: 0,
-      lastDeletedEvent: null,
-      lastDeletedIndex: -1,
-      searchEmployee: '',
+      undoAction: null,
+      searchEmployee: null,
     };
     if (this.props.bell === true) this.bell = true;
   }
@@ -1157,9 +1134,11 @@ class Cal extends Component {
   EventAgenda({ event }) {
     return (
       <span>
-        <strong style={{ color: 'white' }}>{event.title}</strong>
+        <strong>{event.title}</strong>
         {event.note !== '' && (
-          <p style={{ borderTop: '1px solid white' }}>{event.note}</p>
+          <p style={{ borderTop: '1px solid currentColor', opacity: 0.85 }}>
+            {event.note}
+          </p>
         )}
       </span>
     );
@@ -1247,10 +1226,21 @@ class Cal extends Component {
     }
 
     /* Inject display-settings into each event so Event.jsx can read them */
-    const displayEvents = showEvents.map((e) => ({
-      ...e,
-      _showCapacity: showCapacity,
-    }));
+    const me = this.props.searchEmployee;
+    const displayEvents = showEvents.map((e) => {
+      const mine = isEmployee && e.employees.some((x) => x.email === me);
+      const myInterest =
+        isEmployee &&
+        this.props.interestMode &&
+        !mine &&
+        (e.interests || []).find((i) => i.email === me);
+      return {
+        ...e,
+        _showCapacity: showCapacity,
+        _mine: mine,
+        _myLevel: myInterest ? myInterest.level : null,
+      };
+    });
 
     const allViews = Object.keys(BigCalendar.Views).map(
       (k) => BigCalendar.Views[k],
@@ -1274,45 +1264,6 @@ class Cal extends Component {
     );
     const fillRate =
       totalSlots > 0 ? Math.round((filledSlots / totalSlots) * 100) : 0;
-
-    const statCard = (color, value, label) => (
-      <div
-        key={label}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          padding: '6px 14px',
-          borderRadius: 8,
-          background: '#fff',
-          border: `1px solid #DADCE0`,
-          minWidth: 72,
-        }}
-      >
-        <span
-          style={{
-            fontSize: '1.2rem',
-            fontWeight: 700,
-            color,
-            lineHeight: 1.2,
-          }}
-        >
-          {value}
-        </span>
-        <span
-          style={{
-            fontSize: '0.65rem',
-            color: '#80868B',
-            fontWeight: 500,
-            textTransform: 'none',
-            letterSpacing: 0,
-            marginTop: 2,
-          }}
-        >
-          {label}
-        </span>
-      </div>
-    );
 
     /* ── Interests summary for detail dialog ────────────────────────────── */
     const detailEvent = this.state.shiftDetailEvent;
@@ -1361,11 +1312,11 @@ class Cal extends Component {
           >
             {/* Stats bar */}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {statCard('#5F6368', total, 'Celkem')}
-              {statCard('#EA4335', emptyCount, 'Volné')}
-              {statCard('#FBBC04', partCount, 'Částečné')}
-              {statCard('#34A853', fullCount, 'Plné')}
-              {statCard('#1A73E8', `${fillRate}%`, 'Obsazenost')}
+              <StatCard label='Celkem' value={total} color={COLORS.ink2} minWidth={80} />
+              <StatCard label='Neobsazené' value={emptyCount} color={STATUS.empty} minWidth={80} />
+              <StatCard label='Částečně' value={partCount} color={STATUS.partial} minWidth={80} />
+              <StatCard label='Plně' value={fullCount} color={STATUS.full} minWidth={80} />
+              <StatCard label='Obsazenost' value={`${fillRate}%`} color={COLORS.blue} minWidth={80} />
             </div>
 
             {/* Action buttons */}
@@ -1395,7 +1346,7 @@ class Cal extends Component {
                     variant='outlined'
                     onClick={() => this.handleAutoAssignAll('greedy')}
                     size='small'
-                    style={{ borderColor: '#34A853', color: '#34A853' }}
+                    style={{ borderColor: '#059669', color: '#059669' }}
                   >
                     Auto (Greedy)
                   </Button>
@@ -1460,12 +1411,12 @@ class Cal extends Component {
         {/* ── Calendar ─────────────────────────────────────────────── */}
         {this.props.auth === 'manager' ? (
           <DragAndDropCalendar
-            culture='cs-CZ'
+            culture='cs'
             selectable
             resizable
             localizer={localizer}
             events={displayEvents}
-            defaultView={BigCalendar.Views.WEEK}
+            defaultView={this.state.currentView}
             scrollToTime={new Date(1970, 1, 1, 6)}
             defaultDate={new Date()}
             onSelectEvent={(event) => this.handleClickOpen(event)}
@@ -1475,12 +1426,11 @@ class Cal extends Component {
             onEventResize={this.resizeEvent}
             onNavigate={(date) => this.setState({ currentDate: date })}
             onView={(view) => this.setState({ currentView: view })}
-            rtl
             longPressThreshold={0}
             showMultiDayTimes
             views={allViews}
             eventPropGetter={this.eventStyleGetter}
-            messages={{ noEventsInRange: ' ' }}
+            messages={CAL_MESSAGES}
             components={{
               event: Event,
               toolbar: Toolbar,
@@ -1489,16 +1439,17 @@ class Cal extends Component {
           />
         ) : (
           <BigCalendar
-            culture='cs-CZ'
+            culture='cs'
             localizer={localizer}
             events={displayEvents}
-            defaultView={BigCalendar.Views.WEEK}
+            defaultView={this.state.currentView}
             scrollToTime={new Date(1970, 1, 1, 6)}
             defaultDate={new Date()}
             style={{ height: '100vh' }}
             eventPropGetter={this.eventStyleGetter}
             onSelectEvent={this.handleEmployeeShiftClick}
-            messages={{ noEventsInRange: ' ' }}
+            showMultiDayTimes
+            messages={CAL_MESSAGES}
             components={{
               event: Event,
               toolbar: Toolbar,
@@ -1587,6 +1538,27 @@ class Cal extends Component {
               style={{ marginTop: 16 }}
             />
 
+            <FormControlLabel
+              style={{ marginTop: 4 }}
+              control={
+                <Switch
+                  color='primary'
+                  checked={!!this.state.dialoginfo.locked}
+                  onChange={(e) => {
+                    const locked = e.target.checked;
+                    this.setState((ps) => ({
+                      dialoginfo: { ...ps.dialoginfo, locked },
+                    }));
+                  }}
+                />
+              }
+              label={
+                this.state.dialoginfo.locked
+                  ? 'Uzamčeno — zaměstnanci se nemohou přihlásit ani odhlásit'
+                  : 'Odemčeno'
+              }
+            />
+
             {/* ── Color picker (#7) ─────────────────────────────── */}
             <div style={{ marginTop: 12 }}>
               <Typography
@@ -1664,7 +1636,7 @@ class Cal extends Component {
                   onSubmit={this.handleAdd}
                   id='shift-employee-search'
                   label='Přidat zaměstnance'
-                  options={UserOptions.filter(
+                  options={getUserOptions().filter(
                     (o) =>
                       !this.state.dialoginfo.employees.some(
                         (e) => e.email === o.value.email,
@@ -1709,23 +1681,35 @@ class Cal extends Component {
                       fontFamily: 'inherit',
                       fontSize: '0.8rem',
                       fontWeight: 600,
-                      color: '#5F6368',
+                      color: '#475569',
                     }}
                   >
                     Vyjádřené zájmy ({editInterests.length})
                   </span>
                   {editInterests.length > 0 && (
-                    <Button
-                      size='small'
-                      onClick={this.handleClearInterests}
-                      style={{
-                        fontSize: '0.75rem',
-                        color: '#80868B',
-                        minWidth: 'auto',
-                      }}
-                    >
-                      Vymazat vše
-                    </Button>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <Button
+                        size='small'
+                        color='primary'
+                        onClick={() => this.handleAutoAssignShift('greedy')}
+                      >
+                        Přiřadit dle zájmu
+                      </Button>
+                      <Button
+                        size='small'
+                        color='primary'
+                        onClick={() => this.handleAutoAssignShift('balanced')}
+                      >
+                        Rovnoměrně
+                      </Button>
+                      <Button
+                        size='small'
+                        onClick={this.handleClearInterests}
+                        style={{ color: COLORS.ink3 }}
+                      >
+                        Vymazat vše
+                      </Button>
+                    </div>
                   )}
                 </div>
 
@@ -1734,15 +1718,15 @@ class Cal extends Component {
                     style={{
                       padding: '10px 14px',
                       borderRadius: 8,
-                      background: '#F8F9FA',
-                      border: '1px solid #DADCE0',
+                      background: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
                     }}
                   >
                     <span
                       style={{
                         fontFamily: 'inherit',
                         fontSize: '0.82rem',
-                        color: '#80868B',
+                        color: '#64748B',
                       }}
                     >
                       Žádné vyjádřené zájmy pro tuto směnu.
@@ -1765,7 +1749,7 @@ class Cal extends Component {
                         const canAssign =
                           (INTEREST_PRIORITY[i.level] ?? 99) < 99 &&
                           !isAssigned;
-                        const color = INTEREST_COLORS[i.level] || '#80868B';
+                        const color = INTEREST_COLORS[i.level] || '#64748B';
                         return (
                           <div
                             key={i.email}
@@ -1775,8 +1759,8 @@ class Cal extends Component {
                               gap: 10,
                               padding: '7px 10px',
                               borderRadius: 8,
-                              background: '#F8F9FA',
-                              border: '1px solid #DADCE0',
+                              background: '#F8FAFC',
+                              border: '1px solid #E2E8F0',
                               fontFamily: 'inherit',
                             }}
                           >
@@ -1794,7 +1778,7 @@ class Cal extends Component {
                                 flex: 1,
                                 fontSize: '0.83rem',
                                 fontWeight: 500,
-                                color: '#202124',
+                                color: '#0F172A',
                                 fontFamily: 'inherit',
                               }}
                             >
@@ -1814,7 +1798,7 @@ class Cal extends Component {
                               <span
                                 style={{
                                   fontSize: '0.72rem',
-                                  color: '#34A853',
+                                  color: '#059669',
                                   fontWeight: 600,
                                   fontFamily: 'inherit',
                                 }}
@@ -1851,58 +1835,21 @@ class Cal extends Component {
           <DialogActions>
             <Button
               onClick={this.handleDelete}
-              style={{ color: '#EA4335', marginRight: 'auto' }}
+              style={{ color: COLORS.red, marginRight: 'auto' }}
             >
               Odstranit
             </Button>
-            <Button onClick={this.handleDuplicate} color='default'>
-              Duplikovat
-            </Button>
+            <Button onClick={this.handleDuplicate}>Duplikovat</Button>
             {/* ── Copy to next week (#17) ──────────────────────── */}
-            <Button onClick={this.handleCopyNextWeek} color='default'>
+            <Button onClick={this.handleCopyNextWeek}>
               <FileCopy style={{ fontSize: 15, marginRight: 5 }} />
-              Příští týden
+              Na příští týden
             </Button>
-            {this.props.interestMode && (
-              <>
-                <Button
-                  onClick={this.handleAutoAssignMRV}
-                  color='default'
-                  style={{ color: '#7C3AED', fontWeight: 700 }}
-                >
-                  Auto (MRV)
-                </Button>
-                <Button
-                  onClick={() => this.handleAutoAssignShift('greedy')}
-                  color='default'
-                  style={{ color: '#34A853' }}
-                >
-                  Greedy
-                </Button>
-                <Button
-                  onClick={() => this.handleAutoAssignShift('balanced')}
-                  color='default'
-                  style={{ color: '#1A73E8' }}
-                >
-                  Rovnoměrně
-                </Button>
-              </>
-            )}
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={this.state.dialoginfo.locked}
-                  onChange={this.handleDialogChange('locked')}
-                  value={String(!this.state.dialoginfo.locked)}
-                />
-              }
-              label={this.state.dialoginfo.locked ? <Lock /> : <LockOpen />}
-            />
             <Button onClick={this.handleClose}>Zrušit</Button>
             <Button
               variant='contained'
               onClick={this.handleSubmit}
-              color='secondary'
+              color='primary'
               disabled={!this.state.dialoginfo.title}
             >
               Uložit
@@ -1932,7 +1879,7 @@ class Cal extends Component {
             </Button>
             <Button
               onClick={this.confirmDelete}
-              style={{ color: '#fff', background: '#EA4335' }}
+              style={{ color: '#fff', background: COLORS.red }}
               variant='contained'
             >
               Smazat
@@ -1950,9 +1897,9 @@ class Cal extends Component {
           <DialogTitle>Varování: nedostatečné obsazení</DialogTitle>
           <DialogContent>
             <DialogContentText>
-              <strong>{this.state.lockWarningUnderstaffed}</strong> směn{' '}
-              {this.state.lockWarningUnderstaffed === 1 ? 'je' : 'je'} obsazena
-              méně než z 50 %. Přesto uzamknout?
+              <strong>{this.state.lockWarningUnderstaffed}</strong>{' '}
+              {understaffedPhrase(this.state.lockWarningUnderstaffed)} méně než
+              z 50 %. Přesto uzamknout?
             </DialogContentText>
           </DialogContent>
           <DialogActions>
@@ -1961,7 +1908,7 @@ class Cal extends Component {
             </Button>
             <Button
               onClick={this.confirmLock}
-              style={{ color: '#fff', background: '#EA4335' }}
+              color='primary'
               variant='contained'
             >
               Uzamknout i tak
@@ -1975,8 +1922,15 @@ class Cal extends Component {
           onClose={this.handleCreateClose}
           aria-labelledby='create-dialog-title'
         >
-          <DialogTitle id='create-dialog-title'>Nová Směna</DialogTitle>
+          <DialogTitle id='create-dialog-title'>Nová směna</DialogTitle>
           <DialogContent>
+            {this.state.pendingSlot && (
+              <Typography variant='body2' color='textSecondary'>
+                {moment(this.state.pendingSlot.start).format('dddd D. M. HH:mm')}
+                {' – '}
+                {moment(this.state.pendingSlot.end).format('HH:mm')}
+              </Typography>
+            )}
             <TextField
               autoFocus
               label='Název směny'
@@ -2086,33 +2040,32 @@ class Cal extends Component {
             </div>
           </DialogContent>
           <DialogActions>
+            <Button onClick={this.handleCreateClose}>Zrušit</Button>
             <Button
               onClick={this.handleCreate}
-              color='secondary'
+              color='primary'
               variant='contained'
               disabled={
                 !this.state.newShiftTitle ||
-                !parseInt(this.state.newShiftCapacity, 10)
+                !parseCapacity(this.state.newShiftCapacity)
               }
             >
               {this.state.newShiftRepeat && this.state.newShiftRepeatWeeks > 1
                 ? `Vytvořit (${this.state.newShiftRepeatWeeks}×)`
                 : 'Vytvořit'}
             </Button>
-            <Button onClick={this.handleCreateClose} color='primary'>
-              Zrušit
-            </Button>
           </DialogActions>
         </Dialog>
 
         {/* ── Employee: Shift detail + interest dialog ─────────────── */}
-        <Dialog
-          open={this.state.isShiftDetailOpen}
-          onClose={() => this.setState({ isShiftDetailOpen: false })}
-          maxWidth='sm'
-          fullWidth
-        >
-          {detailEvent && (
+        {/* Mounted only with an event: Dialog requires children even when closed */}
+        {detailEvent && (
+          <Dialog
+            open={this.state.isShiftDetailOpen}
+            onClose={() => this.setState({ isShiftDetailOpen: false })}
+            maxWidth='sm'
+            fullWidth
+          >
             <>
               <DialogTitle>
                 {detailEvent.title}
@@ -2333,8 +2286,8 @@ class Cal extends Component {
                 </Button>
               </DialogActions>
             </>
-          )}
-        </Dialog>
+          </Dialog>
+        )}
 
         {/* ── Snackbars ─────────────────────────────────────────────── */}
         <Snackbar
@@ -2362,7 +2315,7 @@ class Cal extends Component {
               <Button
                 color='secondary'
                 size='small'
-                onClick={this.handleUndoDelete}
+                onClick={this.handleUndo}
               >
                 Vrátit zpět
               </Button>
@@ -2394,6 +2347,7 @@ Cal.propTypes = {
   employeeShowCapacity: PropTypes.bool,
   employeeShowAssignees: PropTypes.bool,
   employeeShowOnlyAvailable: PropTypes.bool,
+  onEventsChange: PropTypes.func,
 };
 
 Cal.defaultProps = {
@@ -2404,4 +2358,4 @@ Cal.defaultProps = {
   employeeShowOnlyAvailable: false,
 };
 
-export default withRoot(withStyles(styles)(Cal));
+export default withStyles(styles)(Cal);

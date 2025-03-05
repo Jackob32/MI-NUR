@@ -23,8 +23,8 @@ import TextField from '@material-ui/core/TextField';
 import PersonAdd from '@material-ui/icons/PersonAdd';
 import Search from '@material-ui/icons/Search';
 import InputAdornment from '@material-ui/core/InputAdornment';
-import withRoot from '../../../withRoot';
 import update from 'immutability-helper';
+import moment from 'moment';
 import { loadEvents } from '../../../storage';
 import { events as defaultEvents } from '../../../data';
 import Snackbar from '@material-ui/core/Snackbar';
@@ -35,10 +35,13 @@ class Usermanager extends React.Component {
     super(props);
     const rows = loadUsers(defaultUsers);
 
-    /* ── Work hours: compute scheduled hours per user from persisted events ── */
-    const allEvents = loadEvents(defaultEvents);
+    /* ── Scheduled hours this week, comparable with the weekly contract ── */
+    const weekStart = moment().startOf('isoWeek').toDate();
+    const weekEnd = moment().endOf('isoWeek').toDate();
     const scheduledHours = {};
-    allEvents.forEach((event) => {
+    loadEvents(defaultEvents).forEach((event) => {
+      const start = new Date(event.start);
+      if (start < weekStart || start > weekEnd) return;
       const hours = (new Date(event.end) - new Date(event.start)) / 3600000;
       (event.employees || []).forEach((emp) => {
         scheduledHours[emp.email] = (scheduledHours[emp.email] || 0) + hours;
@@ -73,13 +76,16 @@ class Usermanager extends React.Component {
     const index = this.state.rows.findIndex(
       (item) => item.id === this.state.edituser.id,
     );
+    const user = {
+      ...this.state.edituser,
+      email: this.state.edituser.email.trim(),
+      worktime: Number(this.state.edituser.worktime) || 0,
+    };
     let newRows;
     if (index >= 0) {
-      newRows = update(this.state.rows, {
-        [index]: { $set: this.state.edituser },
-      });
+      newRows = update(this.state.rows, { [index]: { $set: user } });
     } else {
-      newRows = [...this.state.rows, this.state.edituser];
+      newRows = [...this.state.rows, user];
     }
     this.setState({ rows: newRows }, () => saveUsers(this.state.rows));
     this.handleClose();
@@ -176,7 +182,7 @@ class Usermanager extends React.Component {
     );
 
     return (
-      <div>
+      <div className={classes.pageRoot}>
         {/* ── Work hours summary (#13) ──────────────────────────────── */}
         <div
           style={{
@@ -199,9 +205,9 @@ class Usermanager extends React.Component {
             minWidth={120}
           />
           <StatCard
-            label='Naplánováno celkem'
+            label='Naplánováno tento týden'
             value={`${Math.round(totalScheduled)} h`}
-            color={COLORS.yellow}
+            color={COLORS.amber}
             minWidth={120}
           />
         </div>
@@ -334,14 +340,14 @@ class Usermanager extends React.Component {
             </Grid>
           </DialogContent>
           <DialogActions>
-            <Button onClick={this.handleClose} color='default'>
-              Zrušit
-            </Button>
+            <Button onClick={this.handleClose}>Zrušit</Button>
             <Button
               variant='contained'
-              color='secondary'
+              color='primary'
               onClick={this.handleSubmit}
-              disabled={!edituser.firstname || !edituser.lastname}
+              disabled={
+                !edituser.firstname || !edituser.lastname || !edituser.email
+              }
             >
               {isNew ? 'Vytvořit' : 'Uložit'}
             </Button>
@@ -370,7 +376,7 @@ class Usermanager extends React.Component {
             </Button>
             <Button
               onClick={this.confirmDelete}
-              style={{ color: '#fff', background: '#EA4335' }}
+              style={{ color: '#fff', background: '#DC2626' }}
               variant='contained'
             >
               Smazat
@@ -388,7 +394,7 @@ class Usermanager extends React.Component {
           <SnackbarContent
             message={
               this.state.lastDeletedUser
-                ? `Uživatel „${this.state.lastDeletedUser.firstname} ${this.state.lastDeletedUser.lastname}" byl smazán`
+                ? `Uživatel „${this.state.lastDeletedUser.firstname} ${this.state.lastDeletedUser.lastname}“ byl smazán`
                 : 'Uživatel byl smazán'
             }
             action={
@@ -409,4 +415,4 @@ class Usermanager extends React.Component {
 
 Usermanager.propTypes = { classes: PropTypes.object.isRequired };
 
-export default withRoot(withStyles(styles)(Usermanager));
+export default withStyles(styles)(Usermanager);

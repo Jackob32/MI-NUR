@@ -1,23 +1,26 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import Cal from '../../../components/calendar/Calendar';
-import FormControl from '@material-ui/core/FormControl';
 import FormGroup from '@material-ui/core/FormGroup';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox';
 import Grid from '@material-ui/core/Grid';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
-import Divider from '@material-ui/core/Divider';
 import { withStyles } from '@material-ui/core/styles';
-import withRoot from '../../../withRoot';
 import styles from '../../../styles';
 import Autocomplete from '../../../components/autocomplete/Autocomplete';
-import { UserOptions } from '../../../data';
-import red from '@material-ui/core/colors/red';
-import orange from '@material-ui/core/colors/orange';
-import green from '@material-ui/core/colors/green';
+import { getUserOptions } from '../../../data';
+import { STATUS } from '../../../constants/colors';
 import { loadSettings } from '../../../storage';
+
+const FILTERS = [
+  { key: 'freeshifts', label: 'Neobsazené', color: STATUS.empty },
+  { key: 'partialshifts', label: 'Částečně obsazené', color: STATUS.partial },
+  { key: 'fullshifts', label: 'Plně obsazené', color: STATUS.full },
+];
+
+const ALL_EMPLOYEES = { value: null, label: 'Všichni zaměstnanci' };
 
 class Home extends React.Component {
   state = {
@@ -25,162 +28,75 @@ class Home extends React.Component {
     partialshifts: true,
     fullshifts: true,
     searchEmployee: '',
+    searchEmployeeOption: null,
   };
 
   handleChange = (name) => (event) => {
     this.setState({ [name]: event.target.checked });
   };
 
-  handleSearchChange = (value) => {
-    const email =
-      value && value.value && value.value.email ? value.value.email : '';
-    this.setState({ searchEmployee: email });
+  handleSearchChange = (option) => {
+    const email = option && option.value ? option.value.email : '';
+    this.setState({
+      searchEmployee: email,
+      searchEmployeeOption: email ? option : null,
+    });
   };
 
   render() {
     const { classes } = this.props;
-    const { freeshifts, partialshifts, fullshifts } = this.state;
-    const noneSelected = ![freeshifts, partialshifts, fullshifts].some(Boolean);
+    const noneSelected = !FILTERS.some((f) => this.state[f.key]);
     const interestMode = loadSettings('manager_global', {
       interestMode: false,
     }).interestMode;
 
     return (
       <div className={classes.pageRoot}>
-        <Paper style={{ padding: '16px 24px', marginBottom: 16 }} elevation={1}>
-          <Grid container spacing={16} alignItems='center'>
-            <Grid item xs={12} sm={6}>
-              <Typography
-                variant='subtitle2'
-                color='textSecondary'
-                gutterBottom
-              >
-                Filtrovat směny
+        <Paper className={classes.panel} elevation={1}>
+          <Grid container spacing={24} alignItems='flex-start'>
+            <Grid item xs={12} md={7}>
+              <Typography className={classes.panelLabel}>
+                Zobrazit směny
               </Typography>
+              <FormGroup row>
+                {FILTERS.map((f) => (
+                  <FormControlLabel
+                    key={f.key}
+                    control={
+                      <Checkbox
+                        checked={this.state[f.key]}
+                        onChange={this.handleChange(f.key)}
+                      />
+                    }
+                    label={
+                      <span className={classes.legendLabel}>
+                        <span
+                          className={classes.legendSwatch}
+                          style={{ backgroundColor: f.color }}
+                        />
+                        {f.label}
+                      </span>
+                    }
+                  />
+                ))}
+              </FormGroup>
               {noneSelected && (
                 <Typography variant='caption' color='error'>
-                  Vyberte nejméně jednu kategorii
+                  Vyberte alespoň jednu kategorii.
                 </Typography>
               )}
-              <FormControl component='fieldset'>
-                <FormGroup row>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={freeshifts}
-                        onChange={this.handleChange('freeshifts')}
-                        value='freeshifts'
-                      />
-                    }
-                    label={
-                      <span
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: 3,
-                            backgroundColor: red[500],
-                            display: 'inline-block',
-                            flexShrink: 0,
-                          }}
-                        />
-                        Volné směny
-                      </span>
-                    }
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={partialshifts}
-                        onChange={this.handleChange('partialshifts')}
-                        value='partialshifts'
-                      />
-                    }
-                    label={
-                      <span
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: 3,
-                            backgroundColor: orange[500],
-                            display: 'inline-block',
-                            flexShrink: 0,
-                          }}
-                        />
-                        Částečně obsazené
-                      </span>
-                    }
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={fullshifts}
-                        onChange={this.handleChange('fullshifts')}
-                        value='fullshifts'
-                      />
-                    }
-                    label={
-                      <span
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: 3,
-                            backgroundColor: green[500],
-                            display: 'inline-block',
-                            flexShrink: 0,
-                          }}
-                        />
-                        Plně obsazené
-                      </span>
-                    }
-                  />
-                </FormGroup>
-              </FormControl>
             </Grid>
 
-            <Grid
-              item
-              xs={12}
-              sm={1}
-              style={{ display: 'flex', justifyContent: 'center' }}
-            >
-              <Divider orientation='vertical' style={{ height: 60 }} />
-            </Grid>
-
-            <Grid item xs={12} sm={5}>
-              <Typography
-                variant='subtitle2'
-                color='textSecondary'
-                gutterBottom
-              >
-                Hledat zaměstnance
+            <Grid item xs={12} md={5}>
+              <Typography className={classes.panelLabel}>
+                Směny zaměstnance
               </Typography>
               <Autocomplete
                 onChange={this.handleSearchChange}
-                onSubmit={this.handleSearchChange}
                 id='manager-employee-search'
-                label='Hledat zaměstnance'
-                options={UserOptions}
+                label='Všichni zaměstnanci'
+                options={[ALL_EMPLOYEES, ...getUserOptions()]}
+                value={this.state.searchEmployeeOption}
               />
             </Grid>
           </Grid>
@@ -203,4 +119,4 @@ Home.propTypes = {
   classes: PropTypes.object.isRequired,
 };
 
-export default withRoot(withStyles(styles)(Home));
+export default withStyles(styles)(Home);

@@ -1,9 +1,8 @@
 import React from "react";
 import PropTypes from 'prop-types';
-import withRoot from "../../withRoot";
 import { withStyles } from '@material-ui/core/styles';
 import Lock from "@material-ui/icons/Lock";
-import LockOpen from "@material-ui/icons/LockOpen";
+import CheckCircle from "@material-ui/icons/CheckCircle";
 import { formatDuration } from "../../functions";
 
 const styles = {
@@ -17,7 +16,7 @@ const styles = {
     topRow: {
         display: 'flex',
         alignItems: 'center',
-        gap: 5,
+        gap: '5px',
         marginBottom: 2,
         minWidth: 0,
     },
@@ -33,7 +32,7 @@ const styles = {
         justifyContent: 'center',
         fontSize: '10px',
         fontWeight: 700,
-        color: '#fff',
+        color: 'inherit',
         letterSpacing: '0.02em',
         padding: '0 5px',
     },
@@ -48,13 +47,17 @@ const styles = {
     },
     lockIcon: {
         fontSize: 13,
-        color: 'rgba(255,255,255,0.7)',
+        opacity: 0.7,
+        flexShrink: 0,
+    },
+    mineIcon: {
+        fontSize: 15,
         flexShrink: 0,
     },
     title: {
         fontWeight: 700,
         fontSize: '0.82rem',
-        color: '#fff',
+        color: 'inherit',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
@@ -64,20 +67,20 @@ const styles = {
     meta: {
         display: 'flex',
         alignItems: 'center',
-        gap: 6,
+        gap: '6px',
         marginTop: 2,
         borderTop: '1px solid rgba(255,255,255,0.18)',
         paddingTop: 2,
     },
     duration: {
         fontSize: '0.68rem',
-        color: 'rgba(255,255,255,0.65)',
+        opacity: 0.7,
         fontWeight: 600,
         flexShrink: 0,
     },
     note: {
         fontSize: '0.72rem',
-        color: 'rgba(255,255,255,0.75)',
+        opacity: 0.8,
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
@@ -86,9 +89,17 @@ const styles = {
     interestRow: {
         display: 'flex',
         alignItems: 'center',
-        gap: 4,
+        gap: '4px',
         marginTop: 2,
         flexWrap: 'wrap',
+    },
+    /* Light tile = my interest only (see Calendar eventStyleGetter) */
+    tentative: {
+        '& $badge': {
+            background: 'rgba(15,23,42,0.06)',
+            border: '1px solid currentColor',
+        },
+        '& $meta': { borderTopColor: 'rgba(15,23,42,0.12)' },
     },
 };
 
@@ -101,13 +112,15 @@ const LEVEL_CHIP = {
     cannot:     { color: 'rgba(255,255,255,0.4)', bg: 'rgba(255,255,255,0.08)', symbol: '✗' },
 };
 
-function InterestChip({ level, count }) {
+function InterestChip({ level, count, light }) {
     const cfg = LEVEL_CHIP[level];
     if (!cfg || count === 0) return null;
     return (
         <span style={{
             fontSize: '0.62rem', fontWeight: 700,
-            color: cfg.color, background: cfg.bg,
+            // the chip palette is tuned for dark tiles; on a light tile use the text colour
+            color: light ? 'inherit' : cfg.color,
+            background: light ? 'rgba(15,23,42,0.07)' : cfg.bg,
             borderRadius: 4, padding: '1px 4px',
         }}>
             {cfg.symbol}{count}
@@ -138,18 +151,20 @@ function Event({ classes, event }) {
     );
 
     const showCapacity = event._showCapacity !== false;
+    const light = !!event._myLevel;
 
     return (
-        <div className={classes.wrap}>
+        <div className={light ? `${classes.wrap} ${classes.tentative}` : classes.wrap}>
             <div className={classes.topRow}>
                 {showCapacity && <span className={classes.badge}>{filled}/{cap}</span>}
                 {hasUnassignedPositive && (
                     <span className={classes.wantDot} title="Někdo chce / může vzít tuto směnu" />
                 )}
-                {event.locked
-                    ? <Lock     className={classes.lockIcon} />
-                    : <LockOpen className={classes.lockIcon} />
-                }
+                {/* Only the exception is marked; an open-lock icon on every tile was noise */}
+                {event.locked && <Lock className={classes.lockIcon} titleAccess='Uzamčeno' />}
+                {event._mine && (
+                    <CheckCircle className={classes.mineIcon} titleAccess='Jste přiřazeni' />
+                )}
                 <span className={classes.title}>{event.title}</span>
             </div>
 
@@ -162,11 +177,11 @@ function Event({ classes, event }) {
 
             {hasInterests && (
                 <div className={classes.interestRow}>
-                    <InterestChip level="want"       count={counts.want} />
-                    <InterestChip level="can"        count={counts.can} />
-                    <InterestChip level="available"  count={counts.available} />
-                    <InterestChip level="prefer_not" count={counts.prefer_not} />
-                    <InterestChip level="cannot"     count={counts.cannot} />
+                    <InterestChip level="want"       count={counts.want}       light={light} />
+                    <InterestChip level="can"        count={counts.can}        light={light} />
+                    <InterestChip level="available"  count={counts.available}  light={light} />
+                    <InterestChip level="prefer_not" count={counts.prefer_not} light={light} />
+                    <InterestChip level="cannot"     count={counts.cannot}     light={light} />
                 </div>
             )}
         </div>
@@ -187,4 +202,4 @@ Event.propTypes = {
     }).isRequired,
 };
 
-export default withRoot(withStyles(styles)(Event));
+export default withStyles(styles)(Event);

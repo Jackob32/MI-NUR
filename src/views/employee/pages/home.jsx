@@ -2,28 +2,30 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import Cal from '../../../components/calendar/Calendar';
 import StatCard from '../../../components/common/StatCard';
-import Grid from '@material-ui/core/Grid';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
-import FormControl from '@material-ui/core/FormControl';
 import FormGroup from '@material-ui/core/FormGroup';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox';
 import { withStyles } from '@material-ui/core/styles';
-import green from '@material-ui/core/colors/green';
-import red from '@material-ui/core/colors/red';
-import grey from '@material-ui/core/colors/grey';
-import withRoot from '../../../withRoot';
-import { EmployeeData as Data } from '../../../data';
 import { events as defaultEvents } from '../../../data';
 import styles from '../../../styles';
 import { loadEvents, loadSettings } from '../../../storage';
 import { getEmployeeWorkload } from '../../../utils/shift';
-import { COLORS } from '../../../constants/colors';
+import { COLORS, STATUS, mix } from '../../../constants/colors';
 import {
   STORAGE_SETTINGS_KEY,
   DEFAULT_MANAGER_SETTINGS,
+  INTEREST_BUTTON_OPTIONS,
 } from '../../../constants/calendar';
+
+// Prop names are Calendar's: partialshifts = mine, freeshifts = open, fullshifts = booked
+const FILTERS = [
+  { key: 'partialshifts', label: 'Moje směny', color: STATUS.mine },
+  { key: 'freeshifts', label: 'Volné směny', color: STATUS.open },
+  { key: 'fullshifts', label: 'Obsazené směny', color: STATUS.booked },
+  { key: 'showPast', label: 'Minulé směny', color: COLORS.slate },
+];
 
 class Home extends React.Component {
   state = {
@@ -31,11 +33,14 @@ class Home extends React.Component {
     partialshifts: true,
     fullshifts: false,
     showPast: false,
+    events: loadEvents(defaultEvents),
   };
 
   handleChange = (name) => (event) => {
     this.setState({ [name]: event.target.checked });
   };
+
+  handleEventsChange = (events) => this.setState({ events });
 
   render() {
     const { classes } = this.props;
@@ -43,208 +48,104 @@ class Home extends React.Component {
     const noneSelected = ![freeshifts, partialshifts, fullshifts].some(Boolean);
 
     const mgr = loadSettings(STORAGE_SETTINGS_KEY, DEFAULT_MANAGER_SETTINGS);
-    const interestMode = mgr.interestMode;
-    const employeeShowCapacity = mgr.employeeShowCapacity !== false;
-    const employeeShowAssignees = mgr.employeeShowAssignees !== false;
-    const employeeShowOnlyAvailable = mgr.employeeShowOnlyAvailable === true;
+    const { interestMode } = mgr;
 
-    const allEvents = loadEvents(defaultEvents);
     const { totalShifts, weekHours, monthHours } = getEmployeeWorkload(
-      Data.login.email,
-      allEvents,
+      this.props.user.email,
+      this.state.events,
     );
 
     return (
       <div className={classes.pageRoot}>
-        {/* ── Workload summary ─────────────────────────────────────── */}
-        <div
-          style={{
-            display: 'flex',
-            gap: 10,
-            marginBottom: 14,
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className={classes.statRow}>
+          <StatCard label='Moje směny' value={totalShifts} color={COLORS.blue} />
           <StatCard
-            label='Celkem směn'
-            value={totalShifts}
-            color={COLORS.blue}
-          />
-          <StatCard
-            label='Hodiny / týden'
+            label='Hodiny tento týden'
             value={`${weekHours} h`}
             color={COLORS.green}
           />
           <StatCard
-            label='Hodiny / měsíc'
+            label='Hodiny tento měsíc'
             value={`${monthHours} h`}
-            color={COLORS.yellow}
+            color={COLORS.amber}
           />
+        </div>
+
+        <Paper className={classes.panel} elevation={1}>
+          <Typography className={classes.panelLabel}>Zobrazit směny</Typography>
+          <FormGroup row>
+            {FILTERS.map((f) => (
+              <FormControlLabel
+                key={f.key}
+                control={
+                  <Checkbox
+                    checked={this.state[f.key]}
+                    onChange={this.handleChange(f.key)}
+                  />
+                }
+                label={
+                  <span className={classes.legendLabel}>
+                    <span
+                      className={classes.legendSwatch}
+                      style={{ backgroundColor: f.color }}
+                    />
+                    {f.label}
+                  </span>
+                }
+              />
+            ))}
+          </FormGroup>
+          {noneSelected && (
+            <Typography variant='caption' color='error'>
+              Vyberte alespoň jednu kategorii.
+            </Typography>
+          )}
 
           {interestMode && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 14px',
-                borderRadius: 8,
-                background: '#E8F0FE',
-                border: `1px solid ${COLORS.border}`,
-              }}
-            >
-              <span style={{ fontSize: '1.2rem' }}>🙋</span>
-              <div>
-                <div
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    color: COLORS.blue,
-                  }}
-                >
-                  Režim zájmu
-                </div>
-                <div style={{ fontSize: '0.62rem', color: COLORS.ink2 }}>
-                  Vyjadřujete zájem, vedoucí přiřazuje
-                </div>
+            <div className={classes.interestLegend}>
+              <Typography variant='caption' color='textSecondary'>
+                Režim zájmu: klikněte na směnu a vyberte, jak moc ji chcete.
+                Vedoucí pak směny přiřadí. Plná dlaždice s ✓ znamená, že na
+                směně jste; světlá dlaždice je jen váš vyjádřený zájem:
+              </Typography>
+              <div className={classes.interestChips}>
+                <span className={classes.legendLabel}>
+                  <span
+                    className={classes.legendSwatch}
+                    style={{ backgroundColor: STATUS.mine }}
+                  />
+                  <Typography variant='caption'>✓ Přiřazeno</Typography>
+                </span>
+                {INTEREST_BUTTON_OPTIONS.map((opt) => (
+                  <span key={opt.level} className={classes.legendLabel}>
+                    <span
+                      className={classes.legendSwatch}
+                      style={{
+                        backgroundColor: mix(opt.color, '#FFFFFF', 0.85),
+                        borderLeft: `3px solid ${opt.color}`,
+                      }}
+                    />
+                    <Typography variant='caption'>{opt.label}</Typography>
+                  </span>
+                ))}
               </div>
             </div>
           )}
-        </div>
-
-        <Paper style={{ padding: '16px 24px', marginBottom: 16 }} elevation={1}>
-          <Typography variant='subtitle2' color='textSecondary' gutterBottom>
-            Zobrazit
-          </Typography>
-          {noneSelected && (
-            <Typography variant='caption' color='error'>
-              Vyberte nejméně jednu kategorii
-            </Typography>
-          )}
-          <FormControl component='fieldset'>
-            <FormGroup row>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={partialshifts}
-                    onChange={this.handleChange('partialshifts')}
-                    value='partialshifts'
-                  />
-                }
-                label={
-                  <span
-                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <span
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: 3,
-                        backgroundColor: green[500],
-                        display: 'inline-block',
-                        flexShrink: 0,
-                      }}
-                    />
-                    Moje směny
-                  </span>
-                }
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={freeshifts}
-                    onChange={this.handleChange('freeshifts')}
-                    value='freeshifts'
-                  />
-                }
-                label={
-                  <span
-                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <span
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: 3,
-                        backgroundColor: grey[500],
-                        display: 'inline-block',
-                        flexShrink: 0,
-                      }}
-                    />
-                    Volné směny
-                  </span>
-                }
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={fullshifts}
-                    onChange={this.handleChange('fullshifts')}
-                    value='fullshifts'
-                  />
-                }
-                label={
-                  <span
-                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <span
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: 3,
-                        backgroundColor: red[500],
-                        display: 'inline-block',
-                        flexShrink: 0,
-                      }}
-                    />
-                    Obsazené směny
-                  </span>
-                }
-              />
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={showPast}
-                    onChange={this.handleChange('showPast')}
-                    value='showPast'
-                  />
-                }
-                label={
-                  <span
-                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <span
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: 3,
-                        backgroundColor: COLORS.slate,
-                        display: 'inline-block',
-                        flexShrink: 0,
-                      }}
-                    />
-                    Minulé směny
-                  </span>
-                }
-              />
-            </FormGroup>
-          </FormControl>
         </Paper>
 
-        <Grid item xs={12}>
-          <Cal
-            searchEmployee={Data.login.email}
-            freeshifts={freeshifts}
-            partialshifts={partialshifts}
-            fullshifts={fullshifts}
-            showPastShifts={showPast}
-            auth='employee'
-            interestMode={interestMode}
-            employeeShowCapacity={employeeShowCapacity}
-            employeeShowAssignees={employeeShowAssignees}
-            employeeShowOnlyAvailable={employeeShowOnlyAvailable}
-          />
-        </Grid>
+        <Cal
+          searchEmployee={this.props.user.email}
+          freeshifts={freeshifts}
+          partialshifts={partialshifts}
+          fullshifts={fullshifts}
+          showPastShifts={showPast}
+          auth='employee'
+          interestMode={interestMode}
+          employeeShowCapacity={mgr.employeeShowCapacity !== false}
+          employeeShowAssignees={mgr.employeeShowAssignees !== false}
+          employeeShowOnlyAvailable={mgr.employeeShowOnlyAvailable === true}
+          onEventsChange={this.handleEventsChange}
+        />
       </div>
     );
   }
@@ -252,6 +153,7 @@ class Home extends React.Component {
 
 Home.propTypes = {
   classes: PropTypes.object.isRequired,
+  user: PropTypes.shape({ email: PropTypes.string.isRequired }).isRequired,
 };
 
-export default withRoot(withStyles(styles)(Home));
+export default withStyles(styles)(Home);
