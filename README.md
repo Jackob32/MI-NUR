@@ -1,55 +1,52 @@
-# MI-NUR React App
-
-## How to use
-
-Clone the repo
-
-Install it and run:
+# MI-NUR — Shift Scheduler UX Demo
 
 **Live demo:** https://jackob32.github.io/MI-NUR/
 
-> ⚠️ **This is a frontend-only demo.** There is no backend, server, or database of any kind — all data lives in browser memory and resets on every page refresh. Authentication is simulated with hardcoded email addresses (see [Demo Credentials](#demo-credentials)). The application was built solely to explore and validate UX concepts, not for production use.
+![Manager view: weekly shift calendar with fill-state colours, stats and bulk actions](docs/manager.png)
+
+> ⚠️ **This is a frontend-only demo.** There is no backend, server or database. All data lives in your browser's `localStorage`. Clear site data to reset it. Login is simulated with demo email addresses (see [Demo credentials](#demo-credentials)). The app was built to explore and validate UX concepts, not for production use.
 
 ---
 
 ## Overview
 
-The project was originally created in **2018** as part of a university UX study and has since been refreshed with modern tooling and code quality improvements while preserving the original design intent.
+The project was originally created in **2018** as part of a university UX study and has since been refreshed with modern tooling, a unified visual system and bug fixes, while preserving the original design intent. The UI is in Czech.
 
-The application models a real-world shift scheduling system, allowing:
+It models a real-world shift scheduling system:
 
-- **Managers** to create, edit, duplicate, lock, and delete shifts on an interactive drag-and-drop calendar
-- **Employees** to browse available shifts and sign up for or withdraw from them, or express interest using a 5-level availability system
+- **Managers** create, edit, duplicate, lock and delete shifts on a drag-and-drop calendar, and auto-assign staff
+- **Employees** browse shifts and sign up or withdraw, or express interest on a 5-level scale
 
 ---
 
 ## Features
 
-### Manager View
+> 📖 **[How it works](docs/HOW-IT-WORKS.md)**: shift management, the three ways employees get assigned, what is and isn't enforced.
 
-- 📅 Drag-and-drop calendar — day / week / month / agenda views
-- ➕ Create shifts by clicking any time slot in the calendar
-- ✏️ Edit shift title, start/end time, capacity, and notes
-- 🔒 Lock or unlock all visible shifts with one click
-- 🔁 Duplicate existing shifts
-- 👥 Add and remove employees from a shift
-- 🤖 **Auto-assign** employees to unfilled shifts (MRV, Greedy, or Even distribution algorithms)
-- 🔍 Filter shifts by status with colour-coded indicators
-- 🔎 Search the calendar by employee name or email
-- 👤 Full user management — create, edit, and delete employee accounts
-- 📊 Contracted-hours progress bar per employee
+### Manager view
 
-### Employee View
+- 📅 Drag-and-drop calendar: day / week / month / agenda; Czech locale, weeks start on Monday
+- ➕ Create shifts by clicking a time slot (or press <kbd>N</kbd>), optionally repeating weekly
+- ✏️ Edit title, time, capacity, note, colour and lock state
+- 🔁 Duplicate a shift, copy it to next week, or copy the whole current week
+- 🔒 Lock or unlock every shift in the visible range (warns about understaffed shifts)
+- 👥 Add and remove employees per shift, with double-booking warnings and undo
+- 🤖 **Auto-assign** from expressed interest: MRV, Greedy or Even distribution
+- 🔍 Filter by fill state and by employee
+- 📤 Export shifts to CSV
+- 👤 User management: create, edit and delete employees; weekly contracted vs. scheduled hours
+- ⚙️ Settings: interest mode and what employees can see
 
-- 📅 Calendar with personal shift overview
-- ✅ Sign up for or withdraw from available shifts with a single click
-- 🗂️ **5-level interest system** — express fine-grained availability per shift
-- 🔍 Filter by "My shifts", "Available shifts", and "Full shifts"
-- ⚙️ Notification preference settings
+### Employee view
 
-### 5-Level Interest System
+- 📅 Calendar of own, open and fully booked shifts, plus live workload stats
+- ✅ Sign up for or withdraw from a shift with one click
+- 🗂️ **5-level interest system** when the manager enables interest mode
+- ⚙️ Notification preferences and profile
 
-When Interest Mode is enabled by the manager, employees express availability rather than directly signing up:
+### 5-level interest system
+
+When interest mode is on, employees express availability instead of signing up directly:
 
 | Level            | Symbol | Meaning                  | Auto-assign eligible |
 | ---------------- | ------ | ------------------------ | -------------------- |
@@ -59,160 +56,129 @@ When Interest Mode is enabled by the manager, employees express availability rat
 | Raději ne        | ↓      | Prefers not to           | ✗                    |
 | Nemohu           | ✗      | Cannot take it           | ✗                    |
 
-The calendar event tile shows live interest chip counts (e.g. ★2 ↑1 ◎3) and an amber dot when someone wants/can take a shift that isn't filled yet.
+Calendar tiles show live interest counts (e.g. ★2 ↑1 ◎3) and an amber dot when someone who wants or can take a shift isn't assigned yet.
 
-### Auto-assign Algorithms
+### Auto-assign algorithms
 
-**MRV – Minimum Remaining Values** _(recommended)_
-Fills the hardest-to-fill shifts first. Calculates `slack = eligible_count − slots_needed` for every pending shift, then processes the lowest-slack shift at each step. Prevents easy shifts from "stealing" employees away from critical ones. Also balances scheduled hours across employees.
+**MRV – Minimum Remaining Values** _(recommended, toolbar)_
+Fills the hardest-to-fill shifts first. For every pending shift it computes `slack = eligible_count − slots_needed` and processes the lowest-slack shift at each step, so easy shifts can't take employees that critical shifts depend on. Within a priority tier it prefers employees with fewer scheduled hours.
 
 **Greedy**
-Fills shifts in chronological order using priority: want → can → available.
+Fills shifts in chronological order by priority: want → can → available.
 
 **Rovnoměrné rozdělení (Even distribution)**
-Like greedy but tie-breaks by giving preference to employees with the fewest currently scheduled hours.
+Like Greedy, but ties go to the employee with the fewest scheduled hours.
 
-### Manager Settings
+Greedy and Even are also available per shift, from the interests panel in the shift editor.
 
-- **Interest mode** — toggle between direct sign-up and the 5-level interest system
-- **Assignment algorithm** — choose MRV, Greedy, or Even distribution
-- **Employee visibility controls:**
-  - Show/hide shift capacity (`2/5`)
-  - Show/hide list of already-assigned employees
-  - Show only shifts that still have open slots
-- All settings persist automatically in localStorage
+### Colour legend
 
-### Colour Legend
+| Colour   | Manager view                    | Employee view                  |
+| -------- | ------------------------------- | ------------------------------ |
+| 🔴 Red   | No one assigned (or overbooked) | Fully booked, no capacity left |
+| 🟠 Amber | Partially filled                | —                              |
+| 🟢 Green | Fully staffed                   | You are signed up              |
+| ⬜ Slate | —                               | Open, capacity remaining       |
 
-| Colour    | Manager view                         | Employee view                   |
-| --------- | ------------------------------------ | ------------------------------- |
-| 🔴 Red    | Empty shift (no employees signed up) | Fully booked — no capacity left |
-| 🟠 Orange | Partially filled                     | —                               |
-| 🟢 Green  | Fully staffed                        | You are signed up               |
-| ⬜ Grey   | —                                    | Available — capacity remaining  |
+Assigned shifts are always solid green with ✓. In interest mode, a shift you only expressed interest in is a light tile with a coloured edge in your level's colour. Custom shift colours apply only in the manager view.
 
 ---
 
-## Tech Stack
+## Tech stack
 
-| Technology                                                            | Version | Purpose                     |
-| --------------------------------------------------------------------- | ------- | --------------------------- |
-| [React](https://reactjs.org/)                                         | 17      | UI framework                |
-| [Material-UI](https://v3.material-ui.com/)                            | v3      | Component library & theming |
-| [React Big Calendar](https://jquense.github.io/react-big-calendar/)   | 0.20    | Interactive calendar        |
-| [React Router](https://v5.reactrouter.com/)                           | v4      | Client-side routing         |
-| [Moment.js](https://momentjs.com/)                                    | 2.29    | Date and time formatting    |
-| [immutability-helper](https://github.com/kolodny/immutability-helper) | 3       | Immutable state updates     |
-| [react-select](https://react-select.com/)                             | v2      | Autocomplete dropdowns      |
-| [Vite](https://vitejs.dev/)                                           | 6       | Build tool & dev server     |
+| Technology                                                            | Version | Purpose                    |
+| --------------------------------------------------------------------- | ------- | -------------------------- |
+| [React](https://reactjs.org/)                                         | 17      | UI framework               |
+| [Material-UI](https://v3.material-ui.com/)                            | v3      | Component library, theming |
+| [React Big Calendar](https://jquense.github.io/react-big-calendar/)   | 0.20    | Interactive calendar       |
+| [React Router](https://v5.reactrouter.com/)                           | v4      | Hash-based routing         |
+| [Moment.js](https://momentjs.com/)                                    | 2.31    | Dates, Czech locale        |
+| [immutability-helper](https://github.com/kolodny/immutability-helper) | 3       | Immutable state updates    |
+| [react-select](https://react-select.com/)                             | v2      | Employee pickers           |
+| [Vite](https://vitejs.dev/)                                           | 7       | Build tool and dev server  |
+
+The UI libraries are deliberately kept at their 2018-era major versions to preserve the original prototype. React 17 prints a few deprecation warnings from react-router 4 and react-big-calendar in the dev console. `pnpm audit` reports no known vulnerabilities.
 
 ---
 
-## Getting Started
+## Getting started
 
-### Prerequisites
-
-- **Node.js** ≥ 20.0.0
-- **npm** ≥ 9.0.0
-
-### Installation
+Requires **Node.js ≥ 20.19** and **pnpm** (the version is pinned in `package.json` via `packageManager`; `corepack enable` picks it up).
 
 ```bash
 git clone https://github.com/Jackob32/MI-NUR.git
 cd MI-NUR
-npm install
-npm run start
+pnpm install
+pnpm dev        # http://localhost:5173/MI-NUR/
 ```
-
-### Running the development server
 
 ```bash
-npm start
+pnpm test       # unit tests (node:test)
+pnpm build      # production build to dist/
+pnpm preview    # serve dist/ locally
 ```
 
-The app will be available at **http://localhost:5173**
+### Deployment
 
-### Building for production
-
-```bash
-npm run build
-```
-
-Output goes to `dist/`.
-
-### Deploy to GitHub Pages
-
-```bash
-npm run deploy
-```
-
-Or just push to `master` — GitHub Actions will build and deploy automatically.
+Every push to `master` runs `.github/workflows/deploy.yml`: `pnpm install --frozen-lockfile`, `pnpm build`, then publishes `dist/` to GitHub Pages. One-time setup: **Settings → Pages → Source: GitHub Actions**.
 
 ---
 
-## Demo Credentials
+## Demo credentials
 
-> 💡 **Quick start:** type one of the emails below into the login screen and click **Přihlásit se**. No real password is required.
+No password is checked. On the login screen:
 
-| Role        | Email                  | What you can do                                                  |
-| ----------- | ---------------------- | ---------------------------------------------------------------- |
-| 👔 Manager  | `jan.kral@gmail.com`   | Create, edit, lock, delete shifts; auto-assign; manage employees |
-| 🧑‍💼 Employee | `pepa.novak@gmail.com` | Browse shifts, sign up, express interest with 5-level system     |
+- **Vedoucí**: sign in as the manager, Jan Král (`jan.kral@gmail.com`)
+- **Zaměstnanec**: sign in as the employee Pepa Novák (`pepa.novak@gmail.com`)
+- **…nebo jako kterýkoli zaměstnanec**: any of the 10 seeded employees
+- or type any stored user's email, including users you create in **Správa uživatelů**
 
-Both accounts share the same in-memory shift data. Open two tabs to see manager actions reflected in the employee view instantly.
+In the employee view, the ⇄ button in the header switches between employees without logging out. All users share the same browser storage, so a sign-up made as Lucie is immediately visible to the manager.
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
 src/
-├── constants/            # Shared constants (colors, interest levels, calendar config)
-│   ├── colors.js
-│   ├── calendar.js
-│   └── index.js
-├── utils/                # Pure helper functions
-│   ├── date.js           # toDatetimeLocal, formatDuration, msToHours
-│   ├── csv.js            # exportShiftsToCSV
-│   ├── shift.js          # computeScheduledHours, getEmployeeWorkload, overlaps
-│   └── index.js
+├── constants/            # Design tokens (colors.js) and calendar/interest constants
+├── utils/                # Pure helpers: dates, CSV export, workload maths, shift-list ops
 ├── components/
-│   ├── autocomplete/     # Searchable employee dropdown (react-select)
-│   ├── calendar/         # BigCalendar wrapper, custom Toolbar and Event tile
-│   ├── common/           # Reusable StatCard component
-│   ├── navigation/       # Top AppBar with branding, tabs, and user avatar
-│   ├── settings/         # Manager + employee settings panels
-│   ├── title/            # Reusable page title component
-│   └── usertable/        # Paginated employee table with contracted-hours bar
+│   ├── autocomplete/     # Searchable employee picker (react-select)
+│   ├── calendar/         # Calendar wrapper, toolbar, event tile, all shift dialogs
+│   ├── common/           # StatCard
+│   ├── navigation/       # Top app bar with route-aware tabs
+│   ├── settings/         # Manager and employee settings page
+│   └── usertable/        # Paginated employee table with hours bar
 ├── views/
-│   ├── manager/          # Manager shell, calendar home, user manager page
+│   ├── manager/          # Manager shell, calendar home, user management
 │   └── employee/         # Employee shell, calendar home, notification settings
-├── pages/
-│   └── login.jsx         # Login page
-├── data.jsx              # Demo data — 10 users, 17 shifts with realistic interests
+├── pages/login.jsx       # Login page
+├── data.jsx              # Demo data: 10 users and shifts placed relative to today
 ├── storage.js            # localStorage helpers (events, users, settings)
-├── functions.jsx         # Re-export shim for utils/
-├── styles.jsx            # Shared JSS style definitions
-├── theme.jsx             # Material-UI theme
-└── withRoot.jsx          # Theme provider HOC
+├── session.js            # Signed-in demo user
+├── locale.js             # Czech moment locale
+├── styles.jsx            # Shared JSS styles
+└── theme.jsx             # Material-UI theme built from constants/colors.js
+test/                     # node:test unit tests
 ```
 
 ---
 
-## Course Context
+## Course context
 
-This project was developed for the **MI-NUR** course (_Návrh Uživatelského Rozhraní_ — User Interface Design) at [ČVUT FIT](https://fit.cvut.cz/). The primary course deliverables were:
+This project was developed for the **MI-NUR** course (_Návrh uživatelského rozhraní_, User Interface Design) at [ČVUT FIT](https://fit.cvut.cz/). The course deliverables were:
 
-1. **User requirements analysis** — identifying stakeholder needs through interviews and use-case modelling
-2. **UX prototyping** — designing and iterating interaction flows for both manager and employee roles
-3. **Functional demo** — a React prototype close enough to a real product to be validated with test users
+1. **User requirements analysis**: identifying stakeholder needs through interviews and use-case modelling
+2. **UX prototyping**: designing and iterating interaction flows for the manager and employee roles
+3. **Functional demo**: a React prototype close enough to a real product to validate with test users
 
 ---
 
 ## License
 
-This project is licensed under the **MIT License**.
+MIT
 
 ---
 
-\_Originally created 2018 · Refreshed 2024–2025
+_Originally created 2018 · Refreshed 2024–2026_
