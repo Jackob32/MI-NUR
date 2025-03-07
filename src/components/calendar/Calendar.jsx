@@ -34,12 +34,14 @@ import {
 import { moveShift, nextShiftId, parseCapacity } from '../../utils/events';
 import {
   SHIFT_COLORS,
-  INTEREST_LABELS,
-  INTEREST_COLORS,
-  INTEREST_BUTTON_OPTIONS,
-  INTEREST_PRIORITY,
   WEEK_MS,
 } from '../../constants/calendar';
+import {
+  INTEREST_LEVELS,
+  levelById,
+  isEligible,
+  byPreference,
+} from '../../domain/interest';
 import { saveEvents, loadEvents, loadUsers } from '../../storage';
 import FormControlLabel from '@material-ui/core/FormControlLabel/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox/Checkbox';
@@ -564,7 +566,7 @@ class Cal extends Component {
       saveEvents(this.state.events),
     );
     this.openSuccess(
-      level ? `Uloženo: ${INTEREST_LABELS[level]}` : 'Zájem byl odebrán',
+      level ? `Uloženo: ${levelById(level)?.label || level}` : 'Zájem byl odebrán',
     );
   };
 
@@ -687,15 +689,12 @@ class Cal extends Component {
       mode === 'balanced' ? this._computeScheduledHours() : null;
 
     const interested = [...(event.interests || [])]
-      .filter((i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99)
+      .filter((i) => isEligible(i.level))
       .sort((a, b) => {
         const hourDiff = currentHours
           ? (currentHours[a.email] || 0) - (currentHours[b.email] || 0)
           : 0;
-        const prioA = INTEREST_PRIORITY[a.level] ?? 99;
-        const prioB = INTEREST_PRIORITY[b.level] ?? 99;
-        if (prioA !== prioB) return prioA - prioB;
-        return hourDiff;
+        return byPreference(a, b) || hourDiff;
       });
 
     const assigned = [...event.employees];
@@ -744,7 +743,7 @@ class Cal extends Component {
         (e) =>
           !e.locked &&
           e.interests &&
-          e.interests.some((i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99),
+          e.interests.some((i) => isEligible(i.level)),
       )
       .sort((a, b) => new Date(a.start) - new Date(b.start));
 
@@ -762,11 +761,10 @@ class Cal extends Component {
       const event = updatedEvents[evIdx];
 
       const interested = [...(event.interests || [])]
-        .filter((i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99)
+        .filter((i) => isEligible(i.level))
         .sort((a, b) => {
-          const prioA = INTEREST_PRIORITY[a.level] ?? 99;
-          const prioB = INTEREST_PRIORITY[b.level] ?? 99;
-          if (prioA !== prioB) return prioA - prioB;
+          const byRank = byPreference(a, b);
+          if (byRank) return byRank;
           if (currentHours)
             return (currentHours[a.email] || 0) - (currentHours[b.email] || 0);
           return 0;
@@ -825,9 +823,7 @@ class Cal extends Component {
     const candidates = this.state.events.filter(
       (e) =>
         !e.locked &&
-        (e.interests || []).some(
-          (i) => (INTEREST_PRIORITY[i.level] ?? 99) < 99,
-        ),
+        (e.interests || []).some((i) => isEligible(i.level)),
     );
 
     if (candidates.length === 0) {
@@ -860,7 +856,7 @@ class Cal extends Component {
     const getEligible = (ev) => {
       const already = assignedMap[ev.id] || [];
       return (ev.interests || []).filter((i) => {
-        if ((INTEREST_PRIORITY[i.level] ?? 99) >= 99) return false;
+        if (!isEligible(i.level)) return false;
         if (already.some((a) => a.email === i.email)) return false;
         if (isDoubleBooked(i.email, ev.id, ev.start, ev.end)) return false;
         return true;
@@ -912,9 +908,8 @@ class Cal extends Component {
 
       /* Sort eligible: priority first, then fewest hours (balanced within tier) */
       const sorted = [...eligible].sort((a, b) => {
-        const pa = INTEREST_PRIORITY[a.level] ?? 99;
-        const pb = INTEREST_PRIORITY[b.level] ?? 99;
-        if (pa !== pb) return pa - pb;
+        const byRank = byPreference(a, b);
+        if (byRank) return byRank;
         return (currentHours[a.email] || 0) - (currentHours[b.email] || 0);
       });
 
@@ -1070,7 +1065,7 @@ class Cal extends Component {
     // never be mistaken for being on the shift. Manager colours don't apply.
     if (event._mine) return solid(STATUS.mine);
     if (event._myLevel) {
-      const c = INTEREST_COLORS[event._myLevel] || COLORS.slate;
+      const c = levelById(event._myLevel)?.color || COLORS.slate;
       return {
         className: 'shift-tentative',
         style: {
@@ -1737,19 +1732,13 @@ class Cal extends Component {
                     style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
                   >
                     {[...editInterests]
-                      .sort(
-                        (a, b) =>
-                          (INTEREST_PRIORITY[a.level] ?? 99) -
-                          (INTEREST_PRIORITY[b.level] ?? 99),
-                      )
+                      .sort(byPreference)
                       .map((i) => {
                         const isAssigned = this.state.dialoginfo.employees.some(
                           (e) => e.email === i.email,
                         );
-                        const canAssign =
-                          (INTEREST_PRIORITY[i.level] ?? 99) < 99 &&
-                          !isAssigned;
-                        const color = INTEREST_COLORS[i.level] || '#64748B';
+                        const canAssign = isEligible(i.level) && !isAssigned;
+                        const color = levelById(i.level)?.color || '#64748B';
                         return (
                           <div
                             key={i.email}
@@ -1792,7 +1781,7 @@ class Cal extends Component {
                                 color,
                               }}
                             >
-                              {INTEREST_LABELS[i.level] || i.level}
+                              {levelById(i.level)?.label || i.level}
                             </span>
                             {isAssigned ? (
                               <span
@@ -2200,28 +2189,28 @@ class Cal extends Component {
                   <div>
                     <Typography variant='subtitle2' gutterBottom>
                       {myInterest
-                        ? `Váš zájem: ${INTEREST_LABELS[myInterest.level]}`
+                        ? `Váš zájem: ${levelById(myInterest.level)?.label || myInterest.level}`
                         : 'Vyjádřit zájem o tuto směnu:'}
                     </Typography>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                      {INTEREST_BUTTON_OPTIONS.map((opt) => (
+                      {INTEREST_LEVELS.map((opt) => (
                         <Button
-                          key={opt.level}
+                          key={opt.id}
                           variant={
-                            myInterest && myInterest.level === opt.level
+                            myInterest && myInterest.level === opt.id
                               ? 'contained'
                               : 'outlined'
                           }
-                          onClick={() => this.handleExpressInterest(opt.level)}
+                          onClick={() => this.handleExpressInterest(opt.id)}
                           style={{
                             background:
-                              myInterest && myInterest.level === opt.level
-                                ? opt.bg
+                              myInterest && myInterest.level === opt.id
+                                ? mix(opt.color, '#FFFFFF', 0.85)
                                 : undefined,
-                            borderColor: opt.border,
+                            borderColor: mix(opt.color, '#FFFFFF', 0.55),
                             color: opt.color,
                             fontWeight:
-                              myInterest && myInterest.level === opt.level
+                              myInterest && myInterest.level === opt.id
                                 ? 700
                                 : 400,
                           }}

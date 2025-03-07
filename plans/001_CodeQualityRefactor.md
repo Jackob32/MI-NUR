@@ -78,7 +78,7 @@
 
 ### Task 1: Interest levels as one source of truth
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/domain/interest.js`, `test/interest.test.js`, `src/constants/calendar.js`, `src/components/calendar/Event.jsx`, `src/components/calendar/Calendar.jsx`, `src/views/employee/pages/home.jsx`
 - **verify:** `pnpm test && pnpm build`. Browser, employee view in interest mode: the five buttons, light tiles and legend look as before. Manager view: tile chips are still readable.
 - **max_attempts:** 2

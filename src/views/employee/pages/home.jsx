@@ -16,8 +16,8 @@ import { COLORS, STATUS, mix } from '../../../constants/colors';
 import {
   STORAGE_SETTINGS_KEY,
   DEFAULT_MANAGER_SETTINGS,
-  INTEREST_BUTTON_OPTIONS,
 } from '../../../constants/calendar';
+import { INTEREST_LEVELS } from '../../../domain/interest';
 
 // Prop names are Calendar's: partialshifts = mine, freeshifts = open, fullshifts = booked
 const FILTERS = [
@@ -116,8 +116,8 @@ class Home extends React.Component {
                   />
                   <Typography variant='caption'>✓ Přiřazeno</Typography>
                 </span>
-                {INTEREST_BUTTON_OPTIONS.map((opt) => (
-                  <span key={opt.level} className={classes.legendLabel}>
+                {INTEREST_LEVELS.map((opt) => (
+                  <span key={opt.id} className={classes.legendLabel}>
                     <span
                       className={classes.legendSwatch}
                       style={{

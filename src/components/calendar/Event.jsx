@@ -4,6 +4,8 @@ import { withStyles } from '@material-ui/core/styles';
 import Lock from "@material-ui/icons/Lock";
 import CheckCircle from "@material-ui/icons/CheckCircle";
 import { formatDuration } from "../../functions";
+import { levelById } from "../../domain/interest";
+import { mix } from "../../constants/colors";
 
 const styles = {
     wrap: {
@@ -103,24 +105,15 @@ const styles = {
     },
 };
 
-/* Inline style per interest level for the small badge chip */
-const LEVEL_CHIP = {
-    want:       { color: '#6EE7B7', bg: 'rgba(110,231,183,0.18)', symbol: '★' },
-    can:        { color: '#7DD3FC', bg: 'rgba(125,211,252,0.18)', symbol: '↑' },
-    available:  { color: 'rgba(255,255,255,0.7)', bg: 'rgba(255,255,255,0.12)', symbol: '◎' },
-    prefer_not: { color: '#FCD34D', bg: 'rgba(252,211,77,0.18)',  symbol: '↓' },
-    cannot:     { color: 'rgba(255,255,255,0.4)', bg: 'rgba(255,255,255,0.08)', symbol: '✗' },
-};
-
 function InterestChip({ level, count, light }) {
-    const cfg = LEVEL_CHIP[level];
+    const cfg = levelById(level);
     if (!cfg || count === 0) return null;
     return (
         <span style={{
             fontSize: '0.62rem', fontWeight: 700,
             // the chip palette is tuned for dark tiles; on a light tile use the text colour
-            color: light ? 'inherit' : cfg.color,
-            background: light ? 'rgba(15,23,42,0.07)' : cfg.bg,
+            color: light ? 'inherit' : mix(cfg.color, '#FFFFFF', 0.55),
+            background: light ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.12)',
             borderRadius: 4, padding: '1px 4px',
         }}>
             {cfg.symbol}{count}
