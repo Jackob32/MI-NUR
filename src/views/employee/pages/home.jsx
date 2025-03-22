@@ -11,7 +11,7 @@ import { withStyles } from '@material-ui/core/styles';
 import { events as defaultEvents } from '../../../data';
 import styles from '../../../styles';
 import { loadEvents, loadSettings } from '../../../storage';
-import { getEmployeeWorkload } from '../../../utils/shift';
+import { workload } from '../../../domain/shift';
 import { COLORS, STATUS, mix } from '../../../constants/colors';
 import {
   STORAGE_SETTINGS_KEY,
@@ -50,7 +50,7 @@ class Home extends React.Component {
     const mgr = loadSettings(STORAGE_SETTINGS_KEY, DEFAULT_MANAGER_SETTINGS);
     const { interestMode } = mgr;
 
-    const { totalShifts, weekHours, monthHours } = getEmployeeWorkload(
+    const { totalShifts, weekHours, monthHours } = workload(
       this.props.user.email,
       this.state.events,
     );

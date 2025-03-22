@@ -24,8 +24,8 @@ import PersonAdd from '@material-ui/icons/PersonAdd';
 import Search from '@material-ui/icons/Search';
 import InputAdornment from '@material-ui/core/InputAdornment';
 import update from 'immutability-helper';
-import moment from 'moment';
 import { loadEvents } from '../../../storage';
+import { scheduledHours, isoWeekRange } from '../../../domain/shift';
 import { events as defaultEvents } from '../../../data';
 import Snackbar from '@material-ui/core/Snackbar';
 import SnackbarContent from '@material-ui/core/SnackbarContent';
@@ -36,21 +36,11 @@ class Usermanager extends React.Component {
     const rows = loadUsers(defaultUsers);
 
     /* ── Scheduled hours this week, comparable with the weekly contract ── */
-    const weekStart = moment().startOf('isoWeek').toDate();
-    const weekEnd = moment().endOf('isoWeek').toDate();
-    const scheduledHours = {};
-    loadEvents(defaultEvents).forEach((event) => {
-      const start = new Date(event.start);
-      if (start < weekStart || start > weekEnd) return;
-      const hours = (new Date(event.end) - new Date(event.start)) / 3600000;
-      (event.employees || []).forEach((emp) => {
-        scheduledHours[emp.email] = (scheduledHours[emp.email] || 0) + hours;
-      });
-    });
+    const weekHours = scheduledHours(loadEvents(defaultEvents), isoWeekRange());
 
     this.state = {
       rows,
-      scheduledHours,
+      scheduledHours: weekHours,
       search: '',
       isEditModalOpen: false,
       isConfirmDeleteOpen: false,

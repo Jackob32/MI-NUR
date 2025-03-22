@@ -31,7 +31,16 @@ import {
   exportShiftsToCSV,
   formatDuration,
 } from '../../functions';
-import { moveShift, nextShiftId, parseCapacity } from '../../utils/events';
+import {
+  doubleBooked,
+  durationHours,
+  fillState,
+  overlaps,
+  scheduledHours,
+  moveShift,
+  nextShiftId,
+  parseCapacity,
+} from '../../domain/shift';
 import {
   SHIFT_COLORS,
   WEEK_MS,
@@ -202,23 +211,6 @@ class Cal extends Component {
 
   handleSnackClose = () =>
     this.setState({ openSuccess: false, openUndo: false, openError: false });
-
-  /* ── Conflict detection ─────────────────────────────────────────────────── */
-  getDoubleBookedEmployees(start, end, excludeId, employees) {
-    const conflicts = [];
-    this.state.events.forEach((e) => {
-      if (e.id === excludeId) return;
-      if (
-        new Date(e.start) < new Date(end) &&
-        new Date(e.end) > new Date(start)
-      ) {
-        employees.forEach((emp) => {
-          if (e.employees.some((ee) => ee.id === emp.id)) conflicts.push(emp);
-        });
-      }
-    });
-    return conflicts;
-  }
 
   /* ── Slot selection (create) ────────────────────────────────────────────── */
   handleSelect = ({ start, end }) => {
@@ -435,11 +427,10 @@ class Cal extends Component {
       this.openError('Začátek směny musí být před koncem.');
       return;
     }
-    const conflicts = this.getDoubleBookedEmployees(
-      dialoginfo.start,
-      dialoginfo.end,
-      dialoginfo.id,
+    const conflicts = doubleBooked(
+      dialoginfo,
       dialoginfo.employees,
+      this.state.events,
     );
     if (conflicts.length > 0) {
       const names = conflicts
@@ -632,12 +623,7 @@ class Cal extends Component {
       this.openError('Směna je plně obsazena.');
       return;
     }
-    const conflicts = this.getDoubleBookedEmployees(
-      event.start,
-      event.end,
-      event.id,
-      [user],
-    );
+    const conflicts = doubleBooked(event, [user], this.state.events);
     if (conflicts.length > 0) {
       this.openError(
         `${user.firstname} ${user.lastname} má překrývající se směnu.`,
@@ -686,7 +672,7 @@ class Cal extends Component {
 
     const currentUsers = loadUsers(rows);
     const currentHours =
-      mode === 'balanced' ? this._computeScheduledHours() : null;
+      mode === 'balanced' ? scheduledHours(this.state.events) : null;
 
     const interested = [...(event.interests || [])]
       .filter((i) => isEligible(i.level))
@@ -702,12 +688,7 @@ class Cal extends Component {
       if (assigned.length >= event.capacity) break;
       if (assigned.some((a) => a.email === interest.email)) continue;
       const isDoubleBooked = this.state.events.some((e) => {
-        if (e.id === event.id) return false;
-        if (
-          new Date(e.start) >= new Date(event.end) ||
-          new Date(e.end) <= new Date(event.start)
-        )
-          return false;
+        if (e.id === event.id || !overlaps(e, event)) return false;
         return e.employees.some((emp) => emp.email === interest.email);
       });
       if (isDoubleBooked) continue;
@@ -736,7 +717,7 @@ class Cal extends Component {
   handleAutoAssignAll = (mode) => {
     const currentUsers = loadUsers(rows);
     const currentHours =
-      mode === 'balanced' ? this._computeScheduledHours() : null;
+      mode === 'balanced' ? scheduledHours(this.state.events) : null;
 
     const sorted = [...this.state.events]
       .filter(
@@ -771,19 +752,13 @@ class Cal extends Component {
         });
 
       const assigned = [...event.employees];
-      const eventDuration =
-        (new Date(event.end) - new Date(event.start)) / 3600000;
+      const eventDuration = durationHours(event);
 
       for (const interest of interested) {
         if (assigned.length >= event.capacity) break;
         if (assigned.some((a) => a.email === interest.email)) continue;
         const isDoubleBooked = updatedEvents.some((e) => {
-          if (e.id === event.id) return false;
-          if (
-            new Date(e.start) >= new Date(event.end) ||
-            new Date(e.end) <= new Date(event.start)
-          )
-            return false;
+          if (e.id === event.id || !overlaps(e, event)) return false;
           return e.employees.some((emp) => emp.email === interest.email);
         });
         if (isDoubleBooked) continue;
@@ -818,7 +793,7 @@ class Cal extends Component {
     ────────────────────────────────────────────────────────────────────────── */
   handleAutoAssignMRV = () => {
     const currentUsers = loadUsers(rows);
-    const currentHours = this._computeScheduledHours();
+    const currentHours = scheduledHours(this.state.events);
 
     const candidates = this.state.events.filter(
       (e) =>
@@ -844,11 +819,7 @@ class Cal extends Component {
         if (!assignedMap[otherId].some((a) => a.email === email)) continue;
         const other = this.state.events.find((x) => x.id === Number(otherId));
         if (!other) continue;
-        if (
-          new Date(other.start) < new Date(evEnd) &&
-          new Date(other.end) > new Date(evStart)
-        )
-          return true;
+        if (overlaps(other, { start: evStart, end: evEnd })) return true;
       }
       return false;
     };
@@ -941,17 +912,6 @@ class Cal extends Component {
     this.openSuccess(
       `MRV hotovo – nová přiřazení: ${assignedCount} (posouzené směny: ${candidates.length})`,
     );
-  };
-
-  _computeScheduledHours = () => {
-    const hours = {};
-    this.state.events.forEach((e) => {
-      const h = (new Date(e.end) - new Date(e.start)) / 3600000;
-      (e.employees || []).forEach((emp) => {
-        hours[emp.email] = (hours[emp.email] || 0) + h;
-      });
-    });
-    return hours;
   };
 
   /* ── Lock / unlock everything in the visible range (#19) ────────────────── */
@@ -1055,9 +1015,7 @@ class Cal extends Component {
 
     if (this.props.auth === 'manager') {
       if (event.color) return solid(event.color);
-      if (filled === event.capacity) return solid(STATUS.full);
-      if (filled === 0 || filled > event.capacity) return solid(STATUS.empty);
-      return solid(STATUS.partial);
+      return solid(STATUS[fillState(event)]);
     }
 
     // Employee view. Solid tiles are facts (assigned / open / full); a light
@@ -1153,20 +1111,16 @@ class Cal extends Component {
     const now = new Date();
     let showEvents = [];
     if (this.props.auth === 'manager') {
-      if (this.props.freeshifts)
-        showEvents = showEvents.concat(
-          this.state.events.filter((e) => e.employees.length === 0),
-        );
-      if (this.props.partialshifts)
-        showEvents = showEvents.concat(
-          this.state.events.filter(
-            (e) => e.capacity > e.employees.length && e.employees.length !== 0,
-          ),
-        );
-      if (this.props.fullshifts)
-        showEvents = showEvents.concat(
-          this.state.events.filter((e) => e.capacity <= e.employees.length),
-        );
+      // over capacity is still a reached capacity, so it shows under "full"
+      const shownStates = [
+        this.props.freeshifts && 'empty',
+        this.props.partialshifts && 'partial',
+        this.props.fullshifts && 'full',
+        this.props.fullshifts && 'over',
+      ];
+      showEvents = this.state.events.filter((e) =>
+        shownStates.includes(fillState(e)),
+      );
       if (this.props.searchEmployee !== '') {
         showEvents = showEvents.filter((e) =>
           e.employees.some(
@@ -1243,15 +1197,10 @@ class Cal extends Component {
 
     /* ── Stats (#8) ────────────────────────────────────────────────────── */
     const total = this.state.events.length;
-    const emptyCount = this.state.events.filter(
-      (e) => e.employees.length === 0,
-    ).length;
-    const partCount = this.state.events.filter(
-      (e) => e.employees.length > 0 && e.employees.length < e.capacity,
-    ).length;
-    const fullCount = this.state.events.filter(
-      (e) => e.capacity > 0 && e.employees.length >= e.capacity,
-    ).length;
+    const states = this.state.events.map(fillState);
+    const emptyCount = states.filter((s) => s === 'empty').length;
+    const partCount = states.filter((s) => s === 'partial').length;
+    const fullCount = states.filter((s) => s === 'full' || s === 'over').length;
     const totalSlots = this.state.events.reduce((s, e) => s + e.capacity, 0);
     const filledSlots = this.state.events.reduce(
       (s, e) => s + Math.min(e.employees.length, e.capacity),

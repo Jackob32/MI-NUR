@@ -132,7 +132,7 @@ test('byPreference sorts want < can < available < ineligible', () => {
 
 ### Task 2: Shift rules (fill state, overlap, hours)
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/domain/shift.js`, `test/shift.test.js`, `src/utils/shift.js`, `src/utils/index.js`, `src/functions.jsx`, `src/components/calendar/Calendar.jsx`, `src/views/manager/pages/usermanager.jsx`, `src/views/employee/pages/home.jsx`, `src/constants/colors.js`
 - **verify:** `pnpm test && pnpm build`. Browser: lower a 3/3 shift's capacity to 2. It turns red, stays visible under *Plně obsazené*, the *Plně* stat includes it, and occupancy counts it as min(assigned, capacity) = 2 of 2.
 - **max_attempts:** 2

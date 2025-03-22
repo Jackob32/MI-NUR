@@ -1,0 +1,140 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  doubleBooked,
+  isoWeekRange,
+  fillState,
+  overlaps,
+  scheduledHours,
+  workload,
+  moveShift,
+  nextShiftId,
+  parseCapacity,
+} from '../src/domain/shift.js';
+
+const shiftOn = (id, day) => ({
+  id,
+  title: `Shift ${id}`,
+  start: new Date(2026, 10, day, 6),
+  end: new Date(2026, 10, day, 14),
+  employees: [],
+});
+
+test('moveShift moves the shift that has the id, even when given a copy', () => {
+  const events = [shiftOn(0, 24), shiftOn(1, 25), shiftOn(2, 26), shiftOn(3, 28)];
+  // react-big-calendar hands back a display copy, never the stored object
+  const displayCopy = { ...events[2], _showCapacity: true };
+  const start = new Date(2026, 10, 27, 6);
+  const end = new Date(2026, 10, 27, 14);
+
+  const next = moveShift(events, displayCopy.id, { start, end });
+
+  assert.equal(next.length, 4);
+  assert.deepEqual(next.map((e) => e.id), [0, 1, 2, 3]);
+  assert.equal(next[2].start, start);
+  assert.equal(next[2].end, end);
+  assert.equal(next[3], events[3], 'the last shift must stay untouched');
+  assert.equal('_showCapacity' in next[2], false, 'display-only fields must not be stored');
+});
+
+test('moveShift leaves the list unchanged for an unknown id', () => {
+  const events = [shiftOn(0, 24), shiftOn(1, 25)];
+  const next = moveShift(events, 99, { start: new Date(), end: new Date() });
+  assert.deepEqual(next, events);
+});
+
+test('nextShiftId continues after the highest stored id, not the seed length', () => {
+  assert.equal(nextShiftId([shiftOn(0, 1), shiftOn(16, 2), shiftOn(17, 3)]), 18);
+  assert.equal(nextShiftId([shiftOn(5, 1), shiftOn(2, 2)]), 6);
+  assert.equal(nextShiftId([]), 0);
+});
+
+test('parseCapacity accepts whole numbers >= 1 from form input strings', () => {
+  assert.equal(parseCapacity('5'), 5);
+  assert.equal(parseCapacity(3), 3);
+  assert.equal(parseCapacity(' 2 '), 2);
+  assert.equal(parseCapacity('0'), null);
+  assert.equal(parseCapacity('-1'), null);
+  assert.equal(parseCapacity('2.5'), null);
+  assert.equal(parseCapacity(''), null);
+  assert.equal(parseCapacity('abc'), null);
+});
+
+const withCapacity = (capacity, n) => ({
+  capacity,
+  employees: Array.from({ length: n }, (_, i) => ({ email: `u${i}` })),
+});
+
+test('fillState covers every capacity relation', () => {
+  assert.equal(fillState(withCapacity(3, 0)), 'empty');
+  assert.equal(fillState(withCapacity(3, 2)), 'partial');
+  assert.equal(fillState(withCapacity(3, 3)), 'full');
+  assert.equal(fillState(withCapacity(2, 3)), 'over');
+});
+
+test('overlaps is exclusive at the edges', () => {
+  const at = (h) => new Date(2026, 10, 30, h);
+  assert.equal(overlaps({ start: at(6), end: at(14) }, { start: at(14), end: at(22) }), false);
+  assert.equal(overlaps({ start: at(6), end: at(14) }, { start: at(13), end: at(15) }), true);
+});
+
+const worked = (month, day, hour, length, ...emails) => ({
+  start: new Date(2026, month, day, hour),
+  end: new Date(2026, month, day, hour + length),
+  employees: emails.map((email) => ({ email })),
+});
+
+test('scheduledHours sums per email inside the range only', () => {
+  const range = { from: new Date(2026, 10, 30), to: new Date(2026, 11, 6, 23, 59) };
+  const shifts = [
+    worked(10, 30, 6, 8, 'a'),
+    worked(11, 2, 6, 8, 'a', 'b'),
+    worked(11, 7, 6, 8, 'a', 'b'),
+  ];
+  assert.deepEqual(scheduledHours(shifts, range), { a: 16, b: 8 });
+  assert.deepEqual(scheduledHours(shifts), { a: 24, b: 16 });
+});
+
+test('workload counts the ISO week and month of `now`', () => {
+  const now = new Date(2026, 11, 2);
+  const shifts = [
+    worked(10, 30, 6, 8, 'a'),
+    worked(11, 7, 6, 8, 'a'),
+    worked(11, 7, 6, 8, 'b'),
+  ];
+  assert.deepEqual(workload('a', shifts, now), { totalShifts: 2, weekHours: 8, monthHours: 8 });
+});
+
+test('doubleBooked returns the employees already on an overlapping other shift', () => {
+  const ana = { id: 1, email: 'a' };
+  const bob = { id: 2, email: 'b' };
+  const at = (h) => new Date(2026, 10, 30, h);
+  const morning = { id: 10, start: at(6), end: at(14), employees: [ana] };
+  const evening = { id: 11, start: at(14), end: at(22), employees: [bob] };
+  const clash = { id: 12, start: at(13), end: at(15), employees: [] };
+  const all = [morning, evening, clash];
+  assert.deepEqual(doubleBooked(clash, [ana, bob], all), [ana, bob]);
+  assert.deepEqual(doubleBooked(morning, [ana, bob], all), []);
+});
+
+test('fillState with capacity 0 is empty until someone is assigned, then over', () => {
+  assert.equal(fillState(withCapacity(0, 0)), 'empty');
+  assert.equal(fillState(withCapacity(0, 1)), 'over');
+});
+
+test('isoWeekRange spans Monday 00:00 to Sunday 23:59:59.999', () => {
+  const { from, to } = isoWeekRange(new Date(2026, 11, 2, 15));
+  assert.equal(from.getTime(), new Date(2026, 10, 30, 0, 0, 0, 0).getTime());
+  assert.equal(to.getTime(), new Date(2026, 11, 6, 23, 59, 59, 999).getTime());
+});
+
+test('scheduledHours includes shifts starting exactly at the range bounds', () => {
+  const from = new Date(2026, 10, 30, 6);
+  const to = new Date(2026, 11, 6, 6);
+  const shifts = [
+    { start: from, end: new Date(2026, 10, 30, 14), employees: [{ email: 'a' }] },
+    { start: to, end: new Date(2026, 11, 6, 14), employees: [{ email: 'a' }] },
+    { start: new Date(to.getTime() + 1), end: new Date(2026, 11, 6, 14), employees: [{ email: 'a' }] },
+  ];
+  assert.deepEqual(scheduledHours(shifts, { from, to }), { a: 16 });
+});

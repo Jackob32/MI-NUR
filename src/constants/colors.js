@@ -33,11 +33,13 @@ export const COLORS = {
   navy: '#0F172A',
 };
 
-/* Shift fill state — the same three colours in tiles, filters and stats. */
+/* Shift fill state — the same colours in tiles, filters and stats. */
 export const STATUS = {
   empty: COLORS.red,
   partial: COLORS.amber,
   full: COLORS.green,
+  // over capacity needs attention like an empty shift
+  over: COLORS.red,
   /* Employee view */
   mine: COLORS.green,
   open: COLORS.ink3,
