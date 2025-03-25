@@ -10,6 +10,7 @@ import {
   moveShift,
   nextShiftId,
   parseCapacity,
+  shiftByWeeks,
 } from '../src/domain/shift.js';
 
 const shiftOn = (id, day) => ({
@@ -137,4 +138,40 @@ test('scheduledHours includes shifts starting exactly at the range bounds', () =
     { start: new Date(to.getTime() + 1), end: new Date(2026, 11, 6, 14), employees: [{ email: 'a' }] },
   ];
   assert.deepEqual(scheduledHours(shifts, { from, to }), { a: 16 });
+});
+
+// the zone is pinned because CI runs in UTC, where no DST change exists
+test('shiftByWeeks keeps wall-clock time across the October DST change', () => {
+  process.env.TZ = 'Europe/Prague';
+  const shift = { id: 7, start: new Date(2026, 9, 19, 6), end: new Date(2026, 9, 19, 14) };
+  const next = shiftByWeeks(shift, 1);
+  assert.equal(next.start.getDate(), 26);
+  assert.equal(next.start.getHours(), 6);
+  assert.equal(next.end.getDate(), 26);
+  assert.equal(next.end.getHours(), 14);
+  assert.equal(next.id, 7);
+  assert.equal(shift.start.getDate(), 19, 'the input must not be mutated');
+});
+
+test('shiftByWeeks keeps wall-clock time across the March DST change', () => {
+  process.env.TZ = 'Europe/Prague';
+  const shift = { start: new Date(2027, 2, 22, 6), end: new Date(2027, 2, 22, 14) };
+  const next = shiftByWeeks(shift, 1);
+  assert.equal(next.start.getDate(), 29);
+  assert.equal(next.start.getHours(), 6);
+  assert.equal(next.end.getHours(), 14);
+});
+
+test('shiftByWeeks with several weeks keeps the hour across both changes', () => {
+  process.env.TZ = 'Europe/Prague';
+  const shift = { start: new Date(2026, 9, 19, 6), end: new Date(2026, 9, 19, 14) };
+  const next = shiftByWeeks(shift, 3);
+  assert.equal(next.start.getMonth(), 10);
+  assert.equal(next.start.getDate(), 9);
+  assert.equal(next.start.getHours(), 6);
+  const spring = shiftByWeeks({ start: new Date(2027, 2, 15, 6), end: new Date(2027, 2, 15, 14) }, 3);
+  assert.equal(spring.start.getDate(), 5);
+  assert.equal(spring.start.getMonth(), 3);
+  assert.equal(spring.start.getHours(), 6);
+  assert.equal(spring.end.getHours(), 14);
 });

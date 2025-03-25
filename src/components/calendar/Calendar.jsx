@@ -40,11 +40,9 @@ import {
   moveShift,
   nextShiftId,
   parseCapacity,
+  shiftByWeeks,
 } from '../../domain/shift';
-import {
-  SHIFT_COLORS,
-  WEEK_MS,
-} from '../../constants/calendar';
+import { SHIFT_COLORS } from '../../constants/calendar';
 import {
   INTEREST_LEVELS,
   levelById,
@@ -263,17 +261,14 @@ class Cal extends Component {
       color: newShiftColor || null,
     };
 
-    const WEEK = WEEK_MS;
     const eventsToAdd = [baseEvent];
     const repeatWeeks = newShiftRepeat
       ? Math.max(1, Math.min(12, parseInt(newShiftRepeatWeeks, 10) || 1))
       : 1;
     for (let w = 1; w < repeatWeeks; w++) {
       eventsToAdd.push({
-        ...baseEvent,
+        ...shiftByWeeks(baseEvent, w),
         id: baseEvent.id + w,
-        start: new Date(baseEvent.start.getTime() + w * WEEK),
-        end: new Date(baseEvent.end.getTime() + w * WEEK),
       });
     }
 
@@ -356,12 +351,9 @@ class Cal extends Component {
   handleCopyNextWeek = () => {
     const ev = this.state.dialoginfo;
     const newId = this.state.idcnt + 1;
-    const WEEK = 7 * 24 * 60 * 60 * 1000;
     const copied = {
-      ...ev,
+      ...shiftByWeeks(ev, 1),
       id: newId,
-      start: new Date(new Date(ev.start).getTime() + WEEK),
-      end: new Date(new Date(ev.end).getTime() + WEEK),
       employees: [],
       interests: [],
       locked: false,
@@ -389,13 +381,10 @@ class Cal extends Component {
       return;
     }
 
-    const WEEK = WEEK_MS;
     let nextId = this.state.idcnt;
     const copies = toCopy.map((ev) => ({
-      ...ev,
+      ...shiftByWeeks(ev, 1),
       id: ++nextId,
-      start: new Date(new Date(ev.start).getTime() + WEEK),
-      end: new Date(new Date(ev.end).getTime() + WEEK),
       employees: [],
       interests: [],
       locked: false,

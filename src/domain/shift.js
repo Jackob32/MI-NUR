@@ -81,3 +81,10 @@ export function parseCapacity(value) {
   const n = Number(text);
   return n >= 1 ? n : null;
 }
+
+// Calendar weeks, not n * 7 * 24 h: that drifts an hour across a DST change.
+export const shiftByWeeks = (shift, weeks) => ({
+  ...shift,
+  start: moment(shift.start).add(weeks, 'week').toDate(),
+  end: moment(shift.end).add(weeks, 'week').toDate(),
+});

@@ -179,7 +179,7 @@ test('workload counts the ISO week and month of `now`', () => { /* now = Wed 2 D
 
 ### Task 3: Week arithmetic that respects DST
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/domain/shift.js`, `test/shift.test.js`, `src/components/calendar/Calendar.jsx`, `src/constants/calendar.js`
 - **verify:** `pnpm test && pnpm build`. Browser: *Kopírovat týden* on the week of 19 Oct 2026 puts 06:00 shifts at 06:00 on 26 Oct.
 - **max_attempts:** 2
