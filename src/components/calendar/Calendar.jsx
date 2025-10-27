@@ -33,10 +33,7 @@ import {
 } from '../../functions';
 import {
   doubleBooked,
-  durationHours,
   fillState,
-  overlaps,
-  scheduledHours,
   moveShift,
   nextShiftId,
   parseCapacity,
@@ -49,6 +46,7 @@ import {
   isEligible,
   byPreference,
 } from '../../domain/interest';
+import { autoAssign } from '../../domain/assign';
 import { saveEvents, loadEvents, loadUsers } from '../../storage';
 import FormControlLabel from '@material-ui/core/FormControlLabel/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox/Checkbox';
@@ -68,6 +66,8 @@ import Snackbar from '@material-ui/core/Snackbar/Snackbar';
 import GetApp from '@material-ui/icons/GetApp';
 import FileCopy from '@material-ui/icons/FileCopy';
 
+// stored users win; seed rows still resolve people missing from them
+const assignableUsers = () => [...loadUsers(rows), ...rows];
 
 /* ─── Snackbar component ────────────────────────────────────────────────────── */
 const styles1 = (theme) => ({
@@ -649,257 +649,57 @@ class Cal extends Component {
 
   /* ── Auto-assign single shift ────────────────────────────────────────────── */
   handleAutoAssignShift = (mode) => {
-    const evIdx = this.state.events.findIndex(
-      (x) => x.id === this.state.dialoginfo.id,
-    );
+    const draft = this.state.dialoginfo;
+    const evIdx = this.state.events.findIndex((x) => x.id === draft.id);
     if (evIdx < 0) return;
-    const event = this.state.dialoginfo;
-    if (event.locked) {
+    if (draft.locked) {
       this.openError('Směna je uzamčena.');
       return;
     }
 
-    const currentUsers = loadUsers(rows);
-    const currentHours =
-      mode === 'balanced' ? scheduledHours(this.state.events) : null;
-
-    const interested = [...(event.interests || [])]
-      .filter((i) => isEligible(i.level))
-      .sort((a, b) => {
-        const hourDiff = currentHours
-          ? (currentHours[a.email] || 0) - (currentHours[b.email] || 0)
-          : 0;
-        return byPreference(a, b) || hourDiff;
-      });
-
-    const assigned = [...event.employees];
-    for (const interest of interested) {
-      if (assigned.length >= event.capacity) break;
-      if (assigned.some((a) => a.email === interest.email)) continue;
-      const isDoubleBooked = this.state.events.some((e) => {
-        if (e.id === event.id || !overlaps(e, event)) return false;
-        return e.employees.some((emp) => emp.email === interest.email);
-      });
-      if (isDoubleBooked) continue;
-      const user =
-        currentUsers.find((u) => u.email === interest.email) ||
-        rows.find((u) => u.email === interest.email);
-      if (user) assigned.push(user);
-    }
-
-    const updatedEvents = update(this.state.events, {
-      [evIdx]: { employees: { $set: assigned } },
-    });
+    // the editor draft, with its unsaved staff, stands in for the stored shift
+    const { shifts, assigned } = autoAssign(
+      this.state.events.map((e) => (e.id === draft.id ? draft : e)),
+      assignableUsers(),
+      { strategy: mode, only: new Set([draft.id]) },
+    );
+    const { employees } = shifts[evIdx];
     this.setState(
       {
-        events: updatedEvents,
-        dialoginfo: { ...event, employees: assigned },
+        events: update(this.state.events, {
+          [evIdx]: { employees: { $set: employees } },
+        }),
+        dialoginfo: { ...draft, employees },
       },
       () => saveEvents(this.state.events),
     );
-    this.openSuccess(
-      `Nová přiřazení: ${assigned.length - event.employees.length}`,
-    );
+    this.openSuccess(`Nová přiřazení: ${assigned}`);
   };
 
-  /* ── Auto-assign all visible shifts ─────────────────────────────────────── */
+  /* ── Auto-assign all shifts ──────────────────────────────────────────────── */
+  applyAutoAssignToAll = (strategy) => {
+    const run = autoAssign(this.state.events, assignableUsers(), { strategy });
+    if (run.considered === 0) {
+      this.openError('Žádné směny se zájmy k přiřazení.');
+      return null;
+    }
+    this.setState({ events: run.shifts }, () => saveEvents(this.state.events));
+    return run;
+  };
+
   handleAutoAssignAll = (mode) => {
-    const currentUsers = loadUsers(rows);
-    const currentHours =
-      mode === 'balanced' ? scheduledHours(this.state.events) : null;
-
-    const sorted = [...this.state.events]
-      .filter(
-        (e) =>
-          !e.locked &&
-          e.interests &&
-          e.interests.some((i) => isEligible(i.level)),
-      )
-      .sort((a, b) => new Date(a.start) - new Date(b.start));
-
-    if (sorted.length === 0) {
-      this.openError('Žádné směny se zájmy k přiřazení.');
-      return;
-    }
-
-    let updatedEvents = [...this.state.events];
-    let assignedCount = 0;
-
-    sorted.forEach((ev) => {
-      const evIdx = updatedEvents.findIndex((e) => e.id === ev.id);
-      if (evIdx < 0) return;
-      const event = updatedEvents[evIdx];
-
-      const interested = [...(event.interests || [])]
-        .filter((i) => isEligible(i.level))
-        .sort((a, b) => {
-          const byRank = byPreference(a, b);
-          if (byRank) return byRank;
-          if (currentHours)
-            return (currentHours[a.email] || 0) - (currentHours[b.email] || 0);
-          return 0;
-        });
-
-      const assigned = [...event.employees];
-      const eventDuration = durationHours(event);
-
-      for (const interest of interested) {
-        if (assigned.length >= event.capacity) break;
-        if (assigned.some((a) => a.email === interest.email)) continue;
-        const isDoubleBooked = updatedEvents.some((e) => {
-          if (e.id === event.id || !overlaps(e, event)) return false;
-          return e.employees.some((emp) => emp.email === interest.email);
-        });
-        if (isDoubleBooked) continue;
-        const user =
-          currentUsers.find((u) => u.email === interest.email) ||
-          rows.find((u) => u.email === interest.email);
-        if (!user) continue;
-        assigned.push(user);
-        if (currentHours)
-          currentHours[interest.email] =
-            (currentHours[interest.email] || 0) + eventDuration;
-        assignedCount++;
-      }
-
-      updatedEvents = update(updatedEvents, {
-        [evIdx]: { employees: { $set: assigned } },
-      });
-    });
-
-    this.setState({ events: updatedEvents }, () =>
-      saveEvents(this.state.events),
-    );
+    const run = this.applyAutoAssignToAll(mode);
+    if (!run) return;
     this.openSuccess(
-      `Auto-přiřazení hotovo – nová přiřazení: ${assignedCount} (posouzené směny: ${sorted.length})`,
+      `Auto-přiřazení hotovo – nová přiřazení: ${run.assigned} (posouzené směny: ${run.considered})`,
     );
   };
 
-  /* ── MRV: fill hardest-to-fill shifts first ─────────────────────────────
-       For each iteration pick the shift whose (eligible − slots_needed) is
-       smallest (most constrained). This prevents easy shifts from consuming
-       employees that the constrained shifts critically depend on.
-    ────────────────────────────────────────────────────────────────────────── */
   handleAutoAssignMRV = () => {
-    const currentUsers = loadUsers(rows);
-    const currentHours = scheduledHours(this.state.events);
-
-    const candidates = this.state.events.filter(
-      (e) =>
-        !e.locked &&
-        (e.interests || []).some((i) => isEligible(i.level)),
-    );
-
-    if (candidates.length === 0) {
-      this.openError('Žádné směny se zájmy k přiřazení.');
-      return;
-    }
-
-    /* Working copy of assignments (mutated as we proceed) */
-    const assignedMap = {};
-    this.state.events.forEach((e) => {
-      assignedMap[e.id] = [...e.employees];
-    });
-
-    /* Is email already committed to an overlapping shift? */
-    const isDoubleBooked = (email, evId, evStart, evEnd) => {
-      for (const otherId of Object.keys(assignedMap)) {
-        if (Number(otherId) === evId) continue;
-        if (!assignedMap[otherId].some((a) => a.email === email)) continue;
-        const other = this.state.events.find((x) => x.id === Number(otherId));
-        if (!other) continue;
-        if (overlaps(other, { start: evStart, end: evEnd })) return true;
-      }
-      return false;
-    };
-
-    const getEligible = (ev) => {
-      const already = assignedMap[ev.id] || [];
-      return (ev.interests || []).filter((i) => {
-        if (!isEligible(i.level)) return false;
-        if (already.some((a) => a.email === i.email)) return false;
-        if (isDoubleBooked(i.email, ev.id, ev.start, ev.end)) return false;
-        return true;
-      });
-    };
-
-    const pending = new Set(candidates.map((e) => e.id));
-    let assignedCount = 0;
-
-    while (pending.size > 0) {
-      /* Find the most-constrained pending shift */
-      let pick = null;
-      let minSlack = Infinity;
-
-      for (const evId of pending) {
-        const ev = this.state.events.find((e) => e.id === evId);
-        if (!ev) {
-          pending.delete(evId);
-          continue;
-        }
-
-        const slotsNeeded = Math.max(
-          0,
-          ev.capacity - (assignedMap[evId] || []).length,
-        );
-        if (slotsNeeded === 0) {
-          pending.delete(evId);
-          continue;
-        }
-
-        const eligible = getEligible(ev);
-        const slack = eligible.length - slotsNeeded;
-
-        if (
-          pick === null ||
-          slack < minSlack ||
-          (slack === minSlack && new Date(ev.start) < new Date(pick.ev.start))
-        ) {
-          pick = { ev, eligible, slotsNeeded };
-          minSlack = slack;
-        }
-      }
-
-      if (!pick) break;
-      pending.delete(pick.ev.id);
-
-      const { ev, eligible, slotsNeeded } = pick;
-      const duration = (new Date(ev.end) - new Date(ev.start)) / 3600000;
-
-      /* Sort eligible: priority first, then fewest hours (balanced within tier) */
-      const sorted = [...eligible].sort((a, b) => {
-        const byRank = byPreference(a, b);
-        if (byRank) return byRank;
-        return (currentHours[a.email] || 0) - (currentHours[b.email] || 0);
-      });
-
-      for (const interest of sorted.slice(0, slotsNeeded)) {
-        const user =
-          currentUsers.find((u) => u.email === interest.email) ||
-          rows.find((u) => u.email === interest.email);
-        if (!user) continue;
-        assignedMap[ev.id].push(user);
-        currentHours[interest.email] =
-          (currentHours[interest.email] || 0) + duration;
-        assignedCount++;
-      }
-    }
-
-    /* Commit to state */
-    let updatedEvents = [...this.state.events];
-    for (const evId of Object.keys(assignedMap)) {
-      const evIdx = updatedEvents.findIndex((e) => e.id === Number(evId));
-      if (evIdx < 0) continue;
-      updatedEvents = update(updatedEvents, {
-        [evIdx]: { employees: { $set: assignedMap[evId] } },
-      });
-    }
-
-    this.setState({ events: updatedEvents }, () =>
-      saveEvents(this.state.events),
-    );
+    const run = this.applyAutoAssignToAll('mrv');
+    if (!run) return;
     this.openSuccess(
-      `MRV hotovo – nová přiřazení: ${assignedCount} (posouzené směny: ${candidates.length})`,
+      `MRV hotovo – nová přiřazení: ${run.assigned} (posouzené směny: ${run.considered})`,
     );
   };
 

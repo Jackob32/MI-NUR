@@ -209,7 +209,7 @@ test('shiftByWeeks keeps wall-clock time across the October DST change', () => {
 
 ### Task 4: Auto-assign as one pure function
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/domain/assign.js`, `test/assign.test.js`, `src/components/calendar/Calendar.jsx`
 - **verify:** `pnpm test && pnpm build`. Browser, interest mode: MRV on the seed data reaches the same fill rate as today (96 %), per-shift *Přiřadit dle zájmu* and *Rovnoměrně* still work, and a locked shift is untouched by MRV.
 - **max_attempts:** 2
