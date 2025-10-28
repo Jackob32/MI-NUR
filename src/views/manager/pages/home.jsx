@@ -12,7 +12,8 @@ import styles from '../../../styles';
 import Autocomplete from '../../../components/autocomplete/Autocomplete';
 import { getUserOptions } from '../../../data';
 import { STATUS } from '../../../constants/colors';
-import { loadSettings } from '../../../storage';
+import { withStore } from '../../../store/react.jsx';
+import { managerSettings } from '../../../store/settings.js';
 
 const FILTERS = [
   { key: 'freeshifts', label: 'Neobsazené', color: STATUS.empty },
@@ -44,11 +45,9 @@ class Home extends React.Component {
   };
 
   render() {
-    const { classes } = this.props;
+    const { classes, settings } = this.props;
+    const { interestMode } = settings;
     const noneSelected = !FILTERS.some((f) => this.state[f.key]);
-    const interestMode = loadSettings('manager_global', {
-      interestMode: false,
-    }).interestMode;
 
     return (
       <div className={classes.pageRoot}>
@@ -117,6 +116,9 @@ class Home extends React.Component {
 
 Home.propTypes = {
   classes: PropTypes.object.isRequired,
+  settings: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(Home);
+export default withStyles(styles)(
+  withStore(managerSettings, 'settings')(Home),
+);

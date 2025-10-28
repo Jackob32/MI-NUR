@@ -10,13 +10,11 @@ import Checkbox from '@material-ui/core/Checkbox';
 import { withStyles } from '@material-ui/core/styles';
 import { events as defaultEvents } from '../../../data';
 import styles from '../../../styles';
-import { loadEvents, loadSettings } from '../../../storage';
+import { loadEvents } from '../../../storage';
+import { withStore } from '../../../store/react.jsx';
+import { managerSettings } from '../../../store/settings.js';
 import { workload } from '../../../domain/shift';
 import { COLORS, STATUS, mix } from '../../../constants/colors';
-import {
-  STORAGE_SETTINGS_KEY,
-  DEFAULT_MANAGER_SETTINGS,
-} from '../../../constants/calendar';
 import { INTEREST_LEVELS } from '../../../domain/interest';
 
 // Prop names are Calendar's: partialshifts = mine, freeshifts = open, fullshifts = booked
@@ -43,11 +41,10 @@ class Home extends React.Component {
   handleEventsChange = (events) => this.setState({ events });
 
   render() {
-    const { classes } = this.props;
+    const { classes, settings: mgr } = this.props;
     const { freeshifts, partialshifts, fullshifts, showPast } = this.state;
     const noneSelected = ![freeshifts, partialshifts, fullshifts].some(Boolean);
 
-    const mgr = loadSettings(STORAGE_SETTINGS_KEY, DEFAULT_MANAGER_SETTINGS);
     const { interestMode } = mgr;
 
     const { totalShifts, weekHours, monthHours } = workload(
@@ -154,6 +151,9 @@ class Home extends React.Component {
 Home.propTypes = {
   classes: PropTypes.object.isRequired,
   user: PropTypes.shape({ email: PropTypes.string.isRequired }).isRequired,
+  settings: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(Home);
+export default withStyles(styles)(
+  withStore(managerSettings, 'settings')(Home),
+);

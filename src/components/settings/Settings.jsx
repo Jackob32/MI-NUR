@@ -12,7 +12,8 @@ import Switch from '@material-ui/core/Switch';
 import { withStyles } from '@material-ui/core/styles';
 import styles from '../../styles';
 import NotificationSettings from '../../views/employee/pages/settings';
-import { saveSettings, loadSettings } from '../../storage';
+import { managerSettings } from '../../store/settings.js';
+import { withStore } from '../../store/react.jsx';
 
 class Settings extends React.Component {
   constructor(props) {
@@ -20,12 +21,6 @@ class Settings extends React.Component {
     this.state = {
       edituser: this.props.login,
       saved: false,
-      managerSettings: loadSettings('manager_global', {
-        interestMode: false,
-        employeeShowCapacity: true,
-        employeeShowAssignees: true,
-        employeeShowOnlyAvailable: false,
-      }),
     };
   }
 
@@ -44,15 +39,11 @@ class Settings extends React.Component {
 
   handleManagerToggle = (key) => (event) => {
     const val = event.target.checked;
-    const newSettings = { ...this.state.managerSettings, [key]: val };
-    this.setState({ managerSettings: newSettings }, () =>
-      saveSettings('manager_global', newSettings),
-    );
+    managerSettings.set((current) => ({ ...current, [key]: val }));
   };
 
   render() {
-    const { classes } = this.props;
-    const { managerSettings } = this.state;
+    const { classes, settings } = this.props;
 
     return (
       <div className={classes.pageRoot}>
@@ -82,7 +73,7 @@ class Settings extends React.Component {
             <FormControlLabel
               control={
                 <Switch
-                  checked={managerSettings.interestMode}
+                  checked={settings.interestMode}
                   onChange={this.handleManagerToggle('interestMode')}
                   color='primary'
                 />
@@ -209,7 +200,7 @@ class Settings extends React.Component {
               <FormControlLabel
                 control={
                   <Switch
-                    checked={managerSettings.employeeShowCapacity !== false}
+                    checked={settings.employeeShowCapacity !== false}
                     onChange={this.handleManagerToggle('employeeShowCapacity')}
                     color='primary'
                   />
@@ -227,7 +218,7 @@ class Settings extends React.Component {
               <FormControlLabel
                 control={
                   <Switch
-                    checked={managerSettings.employeeShowAssignees !== false}
+                    checked={settings.employeeShowAssignees !== false}
                     onChange={this.handleManagerToggle('employeeShowAssignees')}
                     color='primary'
                   />
@@ -243,7 +234,7 @@ class Settings extends React.Component {
               <FormControlLabel
                 control={
                   <Switch
-                    checked={managerSettings.employeeShowOnlyAvailable === true}
+                    checked={settings.employeeShowOnlyAvailable === true}
                     onChange={this.handleManagerToggle(
                       'employeeShowOnlyAvailable',
                     )}
@@ -352,6 +343,9 @@ Settings.propTypes = {
   login: PropTypes.object.isRequired,
   handleSubmit: PropTypes.func.isRequired,
   auth: PropTypes.string,
+  settings: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(Settings);
+export default withStyles(styles)(
+  withStore(managerSettings, 'settings')(Settings),
+);

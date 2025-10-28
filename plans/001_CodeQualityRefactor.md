@@ -260,7 +260,7 @@ test('does not mutate its input', () => { /* deep-equal input before/after */ })
 
 ### Task 5: Settings store
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/store/settings.js`, `src/store/createStore.js`, `test/store.test.js`, `src/components/settings/Settings.jsx`, `src/views/manager/pages/home.jsx`, `src/views/employee/pages/home.jsx`, `src/views/employee/pages/settings.jsx`, `src/constants/calendar.js`
 - **verify:** `pnpm test && pnpm build`. Browser: toggling *Režim zájmu* in settings immediately changes the manager and employee calendars without a reload, and the choice persists after a reload.
 - **max_attempts:** 2
