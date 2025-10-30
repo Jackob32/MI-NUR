@@ -1,7 +1,6 @@
 /* ─── localStorage persistence helpers ──────────────────────────────────────── */
-// v2: v1 data could hold duplicate shift ids (drag-and-drop bug) and old seed emails
-const EVENTS_KEY  = 'shifts_events_v2';
-const USERS_KEY   = 'shifts_users_v2';
+import { SHIFTS_KEY as EVENTS_KEY } from './store/shifts.js';
+import { USERS_KEY } from './store/users.js';
 
 export function saveEvents(events) {
     try { localStorage.setItem(EVENTS_KEY, JSON.stringify(events)); } catch (e) { /* ignore */ }

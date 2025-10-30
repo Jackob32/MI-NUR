@@ -286,7 +286,7 @@ test('does not mutate its input', () => { /* deep-equal input before/after */ })
 
 ### Task 6: Shifts and users stores
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/store/shifts.js`, `src/store/users.js`, `test/store.test.js`, `src/storage.js`, `src/data.jsx`
 - **verify:** `pnpm test && pnpm build`. Not wired to the UI yet, so there is no browser check.
 - **max_attempts:** 2

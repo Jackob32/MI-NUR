@@ -1,0 +1,30 @@
+/*
+ * Restoring against the current list (not a saved snapshot) keeps edits made
+ * between remove and undo; the index is clamped as the list may have shrunk.
+ */
+export function removeWithRestore(store, id) {
+  const list = store.get();
+  const index = list.findIndex((item) => item.id === id);
+  if (index === -1) return { restore() {} };
+  const removed = list[index];
+  store.set(list.filter((item) => item.id !== id));
+  return {
+    restore() {
+      const current = store.get();
+      if (current.some((item) => item.id === id)) return;
+      const next = [...current];
+      next.splice(Math.min(index, next.length), 0, removed);
+      store.set(next);
+    },
+  };
+}
+
+// An emptied list is a valid state; only a payload with nothing usable reseeds.
+export function reviveList(stored, reviveItem, seed) {
+  if (!Array.isArray(stored)) return seed;
+  const kept = stored.map(reviveItem).filter(Boolean);
+  return kept.length || !stored.length ? kept : seed;
+}
+
+export const hasNumericId = (e) =>
+  !!e && typeof e === 'object' && Number.isFinite(e.id);
