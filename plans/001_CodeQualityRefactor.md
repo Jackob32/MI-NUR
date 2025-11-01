@@ -316,7 +316,7 @@ test('does not mutate its input', () => { /* deep-equal input before/after */ })
 
 ### Task 7: Wire the UI to the stores
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/components/calendar/Calendar.jsx`, `src/views/**`, `src/components/autocomplete/Autocomplete.jsx`, `src/data.jsx`
 - **verify:** `pnpm test && pnpm build`. Browser:
   - sign up as Lucie, switch to the manager without a reload: Lucie is on the shift

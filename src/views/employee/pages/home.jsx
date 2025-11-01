@@ -8,11 +8,10 @@ import FormGroup from '@material-ui/core/FormGroup';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox';
 import { withStyles } from '@material-ui/core/styles';
-import { events as defaultEvents } from '../../../data';
 import styles from '../../../styles';
-import { loadEvents } from '../../../storage';
 import { withStore } from '../../../store/react.jsx';
 import { managerSettings } from '../../../store/settings.js';
+import { shifts } from '../../../store/app.js';
 import { workload } from '../../../domain/shift';
 import { COLORS, STATUS, mix } from '../../../constants/colors';
 import { INTEREST_LEVELS } from '../../../domain/interest';
@@ -31,14 +30,11 @@ class Home extends React.Component {
     partialshifts: true,
     fullshifts: false,
     showPast: false,
-    events: loadEvents(defaultEvents),
   };
 
   handleChange = (name) => (event) => {
     this.setState({ [name]: event.target.checked });
   };
-
-  handleEventsChange = (events) => this.setState({ events });
 
   render() {
     const { classes, settings: mgr } = this.props;
@@ -49,7 +45,7 @@ class Home extends React.Component {
 
     const { totalShifts, weekHours, monthHours } = workload(
       this.props.user.email,
-      this.state.events,
+      this.props.shifts,
     );
 
     return (
@@ -141,7 +137,6 @@ class Home extends React.Component {
           employeeShowCapacity={mgr.employeeShowCapacity !== false}
           employeeShowAssignees={mgr.employeeShowAssignees !== false}
           employeeShowOnlyAvailable={mgr.employeeShowOnlyAvailable === true}
-          onEventsChange={this.handleEventsChange}
         />
       </div>
     );
@@ -152,8 +147,9 @@ Home.propTypes = {
   classes: PropTypes.object.isRequired,
   user: PropTypes.shape({ email: PropTypes.string.isRequired }).isRequired,
   settings: PropTypes.object.isRequired,
+  shifts: PropTypes.array.isRequired,
 };
 
 export default withStyles(styles)(
-  withStore(managerSettings, 'settings')(Home),
+  withStore(managerSettings, 'settings')(withStore(shifts, 'shifts')(Home)),
 );

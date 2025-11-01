@@ -1,4 +1,4 @@
-import { events, users as seedUsers } from '../data.jsx';
+import { events, users as seedUsers } from '../seed.js';
 import { createShiftsStore } from './shifts.js';
 import { createUsersStore } from './users.js';
 

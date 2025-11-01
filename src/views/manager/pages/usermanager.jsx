@@ -3,8 +3,6 @@ import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
 import Usertable from '../../../components/usertable/Usertable';
 import StatCard from '../../../components/common/StatCard';
-import { users as defaultUsers } from '../../../data';
-import { loadUsers, saveUsers } from '../../../storage';
 import { COLORS } from '../../../constants/colors';
 import styles from '../../../styles';
 import Button from '@material-ui/core/Button';
@@ -23,33 +21,29 @@ import TextField from '@material-ui/core/TextField';
 import PersonAdd from '@material-ui/icons/PersonAdd';
 import Search from '@material-ui/icons/Search';
 import InputAdornment from '@material-ui/core/InputAdornment';
-import update from 'immutability-helper';
-import { loadEvents } from '../../../storage';
 import { scheduledHours, isoWeekRange } from '../../../domain/shift';
-import { events as defaultEvents } from '../../../data';
+import { shifts, users } from '../../../store/app.js';
+import { withStore } from '../../../store/react.jsx';
 import Snackbar from '@material-ui/core/Snackbar';
 import SnackbarContent from '@material-ui/core/SnackbarContent';
 
 class Usermanager extends React.Component {
   constructor(props) {
     super(props);
-    const rows = loadUsers(defaultUsers);
-
     /* ── Scheduled hours this week, comparable with the weekly contract ── */
-    const weekHours = scheduledHours(loadEvents(defaultEvents), isoWeekRange());
+    const weekHours = scheduledHours(shifts.get(), isoWeekRange());
 
     this.state = {
-      rows,
       scheduledHours: weekHours,
       search: '',
       isEditModalOpen: false,
       isConfirmDeleteOpen: false,
       pendingDeleteId: null,
       lastDeletedUser: null,
-      lastDeletedIndex: -1,
+      restoreDeleted: null,
       openUndo: false,
       edituser: {
-        id: rows.length,
+        id: props.users.length,
         firstname: '',
         lastname: '',
         worktime: 0,
@@ -63,21 +57,12 @@ class Usermanager extends React.Component {
   handleClose = () => this.setState({ isEditModalOpen: false });
 
   handleSubmit = () => {
-    const index = this.state.rows.findIndex(
-      (item) => item.id === this.state.edituser.id,
-    );
     const user = {
       ...this.state.edituser,
       email: this.state.edituser.email.trim(),
       worktime: Number(this.state.edituser.worktime) || 0,
     };
-    let newRows;
-    if (index >= 0) {
-      newRows = update(this.state.rows, { [index]: { $set: user } });
-    } else {
-      newRows = [...this.state.rows, user];
-    }
-    this.setState({ rows: newRows }, () => saveUsers(this.state.rows));
+    users.upsert(user);
     this.handleClose();
   };
 
@@ -88,40 +73,34 @@ class Usermanager extends React.Component {
 
   confirmDelete = () => {
     const id = this.state.pendingDeleteId;
-    const index = this.state.rows.findIndex((item) => item.id === id);
-    const removed = this.state.rows[index];
-    const newRows = [...this.state.rows];
-    newRows.splice(index, 1);
-    this.setState(
-      {
-        rows: newRows,
-        isConfirmDeleteOpen: false,
-        pendingDeleteId: null,
-        lastDeletedUser: removed,
-        lastDeletedIndex: index,
-        openUndo: true,
-      },
-      () => saveUsers(this.state.rows),
-    );
+    const removed = this.props.users.find((item) => item.id === id);
+    const { restore } = users.remove(id);
+    this.setState({
+      isConfirmDeleteOpen: false,
+      pendingDeleteId: null,
+      lastDeletedUser: removed,
+      restoreDeleted: restore,
+      openUndo: true,
+    });
   };
 
   handleUndoDelete = () => {
-    const { lastDeletedUser, lastDeletedIndex } = this.state;
+    const { lastDeletedUser, restoreDeleted } = this.state;
     if (!lastDeletedUser) {
       this.setState({ openUndo: false });
       return;
     }
-    const rows = [...this.state.rows];
-    rows.splice(lastDeletedIndex, 0, lastDeletedUser);
-    this.setState(
-      { rows, lastDeletedUser: null, lastDeletedIndex: -1, openUndo: false },
-      () => saveUsers(this.state.rows),
-    );
+    restoreDeleted();
+    this.setState({
+      lastDeletedUser: null,
+      restoreDeleted: null,
+      openUndo: false,
+    });
   };
 
   handleEdit = (id) => {
-    const index = this.state.rows.findIndex((item) => item.id === id);
-    this.setState({ edituser: { ...this.state.rows[index] } });
+    const index = this.props.users.findIndex((item) => item.id === id);
+    this.setState({ edituser: { ...this.props.users[index] } });
     this.handleClickOpen();
   };
 
@@ -133,7 +112,7 @@ class Usermanager extends React.Component {
   };
 
   handleNewUser = () => {
-    const nextId = Math.max(...this.state.rows.map((r) => r.id), 0) + 1;
+    const nextId = Math.max(...this.props.users.map((r) => r.id), 0) + 1;
     this.setState({
       edituser: {
         id: nextId,
@@ -150,19 +129,19 @@ class Usermanager extends React.Component {
   render() {
     const { classes } = this.props;
     const { edituser, search, scheduledHours } = this.state;
-    const isNew = this.state.rows.findIndex((r) => r.id === edituser.id) < 0;
+    const isNew = this.props.users.findIndex((r) => r.id === edituser.id) < 0;
 
     /* ── User search (#12) ────────────────────────────────────────────── */
     const filteredRows = search
-      ? this.state.rows.filter((r) =>
+      ? this.props.users.filter((r) =>
           (r.firstname + ' ' + r.lastname + ' ' + r.email)
             .toLowerCase()
             .includes(search.toLowerCase()),
         )
-      : this.state.rows;
+      : this.props.users;
 
     /* ── Work hours stats (#13) ───────────────────────────────────────── */
-    const totalContracted = this.state.rows.reduce(
+    const totalContracted = this.props.users.reduce(
       (s, r) => s + (Number(r.worktime) || 0),
       0,
     );
@@ -184,7 +163,7 @@ class Usermanager extends React.Component {
         >
           <StatCard
             label='Zaměstnanců'
-            value={this.state.rows.length}
+            value={this.props.users.length}
             color={COLORS.blue}
             minWidth={120}
           />
@@ -403,6 +382,9 @@ class Usermanager extends React.Component {
   }
 }
 
-Usermanager.propTypes = { classes: PropTypes.object.isRequired };
+Usermanager.propTypes = {
+  classes: PropTypes.object.isRequired,
+  users: PropTypes.array.isRequired,
+};
 
-export default withStyles(styles)(Usermanager);
+export default withStyles(styles)(withStore(users, 'users')(Usermanager));

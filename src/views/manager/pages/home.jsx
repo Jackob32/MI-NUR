@@ -10,10 +10,11 @@ import Typography from '@material-ui/core/Typography';
 import { withStyles } from '@material-ui/core/styles';
 import styles from '../../../styles';
 import Autocomplete from '../../../components/autocomplete/Autocomplete';
-import { getUserOptions } from '../../../data';
 import { STATUS } from '../../../constants/colors';
 import { withStore } from '../../../store/react.jsx';
 import { managerSettings } from '../../../store/settings.js';
+import { users } from '../../../store/app.js';
+import { employeeOptions } from '../../../store/users.js';
 
 const FILTERS = [
   { key: 'freeshifts', label: 'Neobsazené', color: STATUS.empty },
@@ -94,7 +95,7 @@ class Home extends React.Component {
                 onChange={this.handleSearchChange}
                 id='manager-employee-search'
                 label='Všichni zaměstnanci'
-                options={[ALL_EMPLOYEES, ...getUserOptions()]}
+                options={[ALL_EMPLOYEES, ...employeeOptions(users.get())]}
                 value={this.state.searchEmployeeOption}
               />
             </Grid>

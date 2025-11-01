@@ -15,7 +15,10 @@ import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
 import Input from '@material-ui/core/Input';
 import InputLabel from '@material-ui/core/InputLabel';
-import { events, users as rows, getUserOptions } from '../../data';
+import { users as seedUsers } from '../../seed.js';
+import { shifts, users } from '../../store/app.js';
+import { employeeOptions } from '../../store/users.js';
+import { withStore } from '../../store/react.jsx';
 import FormControl from '@material-ui/core/FormControl';
 import Usertable from '../usertable/Usertable';
 import Autocomplete from '../autocomplete/Autocomplete';
@@ -23,7 +26,6 @@ import StatCard from '../common/StatCard';
 import { COLORS, STATUS, mix } from '../../constants/colors';
 import Toolbar from './Toolbar';
 import Event from './Event';
-import update from 'immutability-helper';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import {
@@ -34,8 +36,6 @@ import {
 import {
   doubleBooked,
   fillState,
-  moveShift,
-  nextShiftId,
   parseCapacity,
   shiftByWeeks,
 } from '../../domain/shift';
@@ -47,7 +47,6 @@ import {
   byPreference,
 } from '../../domain/interest';
 import { autoAssign } from '../../domain/assign';
-import { saveEvents, loadEvents, loadUsers } from '../../storage';
 import FormControlLabel from '@material-ui/core/FormControlLabel/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox/Checkbox';
 import Switch from '@material-ui/core/Switch';
@@ -67,7 +66,7 @@ import GetApp from '@material-ui/icons/GetApp';
 import FileCopy from '@material-ui/icons/FileCopy';
 
 // stored users win; seed rows still resolve people missing from them
-const assignableUsers = () => [...loadUsers(rows), ...rows];
+const assignableUsers = () => [...users.get(), ...seedUsers];
 
 /* ─── Snackbar component ────────────────────────────────────────────────────── */
 const styles1 = (theme) => ({
@@ -149,12 +148,6 @@ class Cal extends Component {
   }
   componentWillUnmount() {
     document.removeEventListener('keydown', this.handleKeyDown);
-  }
-  // Lets a parent (employee stats) follow sign-ups without reloading storage
-  componentDidUpdate(prevProps, prevState) {
-    if (prevState.events !== this.state.events && this.props.onEventsChange) {
-      this.props.onEventsChange(this.state.events);
-    }
   }
 
   /* ── Keyboard shortcuts ─────────────────────────────────────────────────── */
@@ -249,7 +242,6 @@ class Cal extends Component {
       return;
     }
     const baseEvent = {
-      id: this.state.idcnt + 1,
       start: pendingSlot.start,
       end: pendingSlot.end,
       title: newShiftTitle,
@@ -266,27 +258,20 @@ class Cal extends Component {
       ? Math.max(1, Math.min(12, parseInt(newShiftRepeatWeeks, 10) || 1))
       : 1;
     for (let w = 1; w < repeatWeeks; w++) {
-      eventsToAdd.push({
-        ...shiftByWeeks(baseEvent, w),
-        id: baseEvent.id + w,
-      });
+      eventsToAdd.push(shiftByWeeks(baseEvent, w));
     }
 
-    this.setState(
-      (prevState) => ({
-        firstevent: false,
-        isCreateModalOpen: false,
-        newShiftTitle: '',
-        newShiftCapacity: '',
-        newShiftColor: null,
-        newShiftRepeat: false,
-        newShiftRepeatWeeks: 1,
-        pendingSlot: null,
-        events: [...prevState.events, ...eventsToAdd],
-        idcnt: baseEvent.id + (repeatWeeks - 1),
-      }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.add(eventsToAdd);
+    this.setState({
+      firstevent: false,
+      isCreateModalOpen: false,
+      newShiftTitle: '',
+      newShiftCapacity: '',
+      newShiftColor: null,
+      newShiftRepeat: false,
+      newShiftRepeatWeeks: 1,
+      pendingSlot: null,
+    });
     this.openSuccess(
       repeatWeeks > 1
         ? `Vytvořeno ${repeatWeeks} opakujících se směn`
@@ -296,9 +281,9 @@ class Cal extends Component {
 
   /* ── Edit dialog ────────────────────────────────────────────────────────── */
   handleClickOpen = (e) => {
-    const index = this.state.events.findIndex((x) => x.id === e.id);
+    const index = this.props.shifts.findIndex((x) => x.id === e.id);
     if (this.props.auth === 'manager') {
-      const dialoginfo = { ...this.state.events[index] };
+      const dialoginfo = { ...this.props.shifts[index] };
       this.setState({ isEditModalOpen: true, dialoginfo });
     }
   };
@@ -325,24 +310,16 @@ class Cal extends Component {
   };
 
   handleDuplicate = () => {
-    const index = this.state.events.findIndex(
+    const index = this.props.shifts.findIndex(
       (x) => x.id === this.state.dialoginfo.id,
     );
-    const newId = this.state.idcnt + 1;
     const duplicate = {
-      ...this.state.events[index],
-      id: newId,
+      ...this.props.shifts[index],
       employees: [],
       interests: [],
     };
-    this.setState(
-      (prevState) => ({
-        firstevent: false,
-        idcnt: newId,
-        events: [...prevState.events, duplicate],
-      }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.add([duplicate]);
+    this.setState({ firstevent: false });
     this.handleClose();
     this.openSuccess(`Směna ${duplicate.title} byla zduplikována`);
   };
@@ -350,18 +327,13 @@ class Cal extends Component {
   /* ── Copy shift to next week (#17) ──────────────────────────────────────── */
   handleCopyNextWeek = () => {
     const ev = this.state.dialoginfo;
-    const newId = this.state.idcnt + 1;
     const copied = {
       ...shiftByWeeks(ev, 1),
-      id: newId,
       employees: [],
       interests: [],
       locked: false,
     };
-    this.setState(
-      (prevState) => ({ events: [...prevState.events, copied], idcnt: newId }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.add([copied]);
     this.handleClose();
     this.openSuccess('Směna zkopírována na příští týden');
   };
@@ -373,7 +345,7 @@ class Cal extends Component {
     const start = moment(this.state.currentDate).startOf('isoWeek').toDate();
     const end = moment(this.state.currentDate).endOf('isoWeek').toDate();
 
-    const toCopy = this.state.events.filter(
+    const toCopy = this.props.shifts.filter(
       (e) => new Date(e.start) >= start && new Date(e.start) <= end,
     );
     if (toCopy.length === 0) {
@@ -381,22 +353,14 @@ class Cal extends Component {
       return;
     }
 
-    let nextId = this.state.idcnt;
     const copies = toCopy.map((ev) => ({
       ...shiftByWeeks(ev, 1),
-      id: ++nextId,
       employees: [],
       interests: [],
       locked: false,
     }));
 
-    this.setState(
-      (prevState) => ({
-        events: [...prevState.events, ...copies],
-        idcnt: nextId,
-      }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.add(copies);
     this.openSuccess(
       `Na příští týden zkopírováno: ${copies.length} ${shiftsWord(copies.length)}`,
     );
@@ -419,7 +383,7 @@ class Cal extends Component {
     const conflicts = doubleBooked(
       dialoginfo,
       dialoginfo.employees,
-      this.state.events,
+      this.props.shifts,
     );
     if (conflicts.length > 0) {
       const names = conflicts
@@ -427,13 +391,7 @@ class Cal extends Component {
         .join(', ');
       this.openError(`Varování: ${names} má překrývající se směnu.`);
     }
-    const index = this.state.events.findIndex((x) => x.id === dialoginfo.id);
-    this.setState(
-      (prevState) => ({
-        events: update(prevState.events, { [index]: { $set: dialoginfo } }),
-      }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.update(dialoginfo);
     this.handleClose();
   };
 
@@ -466,25 +424,14 @@ class Cal extends Component {
   handleDelete = () => this.setState({ isConfirmDeleteOpen: true });
 
   confirmDelete = () => {
-    const index = this.state.events.findIndex(
+    const removed = this.props.shifts.find(
       (x) => x.id === this.state.dialoginfo.id,
     );
-    const array = [...this.state.events];
-    const [removed] = array.splice(index, 1);
-    this.setState({ events: array, isConfirmDeleteOpen: false }, () =>
-      saveEvents(this.state.events),
-    );
+    if (!removed) return;
+    const { restore } = shifts.remove(removed.id);
+    this.setState({ isConfirmDeleteOpen: false });
     this.handleClose();
-    this.openUndo(`Směna „${removed.title}“ byla smazána`, () =>
-      this.setState(
-        (prev) => {
-          const events = [...prev.events];
-          events.splice(index, 0, removed);
-          return { events };
-        },
-        () => saveEvents(this.state.events),
-      ),
-    );
+    this.openUndo(`Směna „${removed.title}“ byla smazána`, restore);
   };
 
   /* ── Functional undo (#2) ───────────────────────────────────────────────── */
@@ -507,13 +454,12 @@ class Cal extends Component {
   handleExpressInterest = (level) => {
     const e = this.state.shiftDetailEvent;
     if (!e) return;
-    const evIdx = this.state.events.findIndex((x) => x.id === e.id);
-    if (evIdx < 0) return;
-    const currentEvent = this.state.events[evIdx];
+    const currentEvent = this.props.shifts.find((x) => x.id === e.id);
+    if (!currentEvent) return;
     const myEmail = this.props.searchEmployee;
     const myUser =
-      loadUsers(rows).find((u) => u.email === myEmail) ||
-      rows.find((u) => u.email === myEmail);
+      users.get().find((u) => u.email === myEmail) ||
+      seedUsers.find((u) => u.email === myEmail);
     if (!myUser) return;
 
     const existingIdx = (currentEvent.interests || []).findIndex(
@@ -539,12 +485,8 @@ class Cal extends Component {
       ];
     }
 
-    const updatedEvents = update(this.state.events, {
-      [evIdx]: { interests: { $set: newInterests } },
-    });
-    this.setState({ events: updatedEvents, isShiftDetailOpen: false }, () =>
-      saveEvents(this.state.events),
-    );
+    shifts.update({ ...currentEvent, interests: newInterests });
+    this.setState({ isShiftDetailOpen: false });
     this.openSuccess(
       level ? `Uloženo: ${levelById(level)?.label || level}` : 'Zájem byl odebrán',
     );
@@ -556,8 +498,7 @@ class Cal extends Component {
       this.openError('Tato směna je uzamčena.');
       return;
     }
-    const eventIndex = this.state.events.findIndex((x) => x.id === e.id);
-    const currentEvent = this.state.events[eventIndex];
+    const currentEvent = this.props.shifts.find((x) => x.id === e.id);
     const isEnrolled = currentEvent.employees.some(
       (emp) => emp.email === this.props.searchEmployee,
     );
@@ -566,30 +507,19 @@ class Cal extends Component {
       const updatedEmployees = currentEvent.employees.filter(
         (emp) => emp.email !== this.props.searchEmployee,
       );
-      this.setState(
-        {
-          firstevent: false,
-          events: update(this.state.events, {
-            [eventIndex]: { employees: { $set: updatedEmployees } },
-          }),
-        },
-        () => saveEvents(this.state.events),
-      );
+      shifts.update({ ...currentEvent, employees: updatedEmployees });
+      this.setState({ firstevent: false });
       this.openSuccess('Odhlásili jste se ze směny');
     } else if (currentEvent.employees.length < currentEvent.capacity) {
-      const user = loadUsers(rows).find(
-        (x) => x.email === this.props.searchEmployee,
-      );
+      const user = users
+        .get()
+        .find((x) => x.email === this.props.searchEmployee);
       if (!user) return;
-      this.setState(
-        {
-          firstevent: false,
-          events: update(this.state.events, {
-            [eventIndex]: { employees: { $push: [user] } },
-          }),
-        },
-        () => saveEvents(this.state.events),
-      );
+      shifts.update({
+        ...currentEvent,
+        employees: [...currentEvent.employees, user],
+      });
+      this.setState({ firstevent: false });
       this.openSuccess('Přihlásili jste se na směnu');
     } else {
       this.openError('Směna je plně obsazena.');
@@ -598,10 +528,9 @@ class Cal extends Component {
 
   /* ── Manager: assign from interest list ─────────────────────────────────── */
   handleAssignFromInterest = (email) => {
-    const currentUsers = loadUsers(rows);
     const user =
-      currentUsers.find((u) => u.email === email) ||
-      rows.find((u) => u.email === email);
+      users.get().find((u) => u.email === email) ||
+      seedUsers.find((u) => u.email === email);
     if (!user) return;
     const event = this.state.dialoginfo;
     if (event.employees.some((e) => e.email === email)) {
@@ -612,7 +541,7 @@ class Cal extends Component {
       this.openError('Směna je plně obsazena.');
       return;
     }
-    const conflicts = doubleBooked(event, [user], this.state.events);
+    const conflicts = doubleBooked(event, [user], this.props.shifts);
     if (conflicts.length > 0) {
       this.openError(
         `${user.firstname} ${user.lastname} má překrývající se směnu.`,
@@ -630,19 +559,14 @@ class Cal extends Component {
 
   /* ── Manager: clear interests ────────────────────────────────────────────── */
   handleClearInterests = () => {
-    const evIdx = this.state.events.findIndex(
+    const stored = this.props.shifts.find(
       (x) => x.id === this.state.dialoginfo.id,
     );
-    if (evIdx >= 0) {
-      this.setState(
-        (prevState) => ({
-          events: update(prevState.events, {
-            [evIdx]: { interests: { $set: [] } },
-          }),
-          dialoginfo: { ...prevState.dialoginfo, interests: [] },
-        }),
-        () => saveEvents(this.state.events),
-      );
+    if (stored) {
+      shifts.update({ ...stored, interests: [] });
+      this.setState((prevState) => ({
+        dialoginfo: { ...prevState.dialoginfo, interests: [] },
+      }));
     }
     this.openSuccess('Zájmy směny byly vymazány');
   };
@@ -650,7 +574,7 @@ class Cal extends Component {
   /* ── Auto-assign single shift ────────────────────────────────────────────── */
   handleAutoAssignShift = (mode) => {
     const draft = this.state.dialoginfo;
-    const evIdx = this.state.events.findIndex((x) => x.id === draft.id);
+    const evIdx = this.props.shifts.findIndex((x) => x.id === draft.id);
     if (evIdx < 0) return;
     if (draft.locked) {
       this.openError('Směna je uzamčena.');
@@ -658,32 +582,25 @@ class Cal extends Component {
     }
 
     // the editor draft, with its unsaved staff, stands in for the stored shift
-    const { shifts, assigned } = autoAssign(
-      this.state.events.map((e) => (e.id === draft.id ? draft : e)),
+    const run = autoAssign(
+      this.props.shifts.map((e) => (e.id === draft.id ? draft : e)),
       assignableUsers(),
       { strategy: mode, only: new Set([draft.id]) },
     );
-    const { employees } = shifts[evIdx];
-    this.setState(
-      {
-        events: update(this.state.events, {
-          [evIdx]: { employees: { $set: employees } },
-        }),
-        dialoginfo: { ...draft, employees },
-      },
-      () => saveEvents(this.state.events),
-    );
-    this.openSuccess(`Nová přiřazení: ${assigned}`);
+    const { employees } = run.shifts[evIdx];
+    shifts.update({ ...this.props.shifts[evIdx], employees });
+    this.setState({ dialoginfo: { ...draft, employees } });
+    this.openSuccess(`Nová přiřazení: ${run.assigned}`);
   };
 
   /* ── Auto-assign all shifts ──────────────────────────────────────────────── */
   applyAutoAssignToAll = (strategy) => {
-    const run = autoAssign(this.state.events, assignableUsers(), { strategy });
+    const run = autoAssign(this.props.shifts, assignableUsers(), { strategy });
     if (run.considered === 0) {
       this.openError('Žádné směny se zájmy k přiřazení.');
       return null;
     }
-    this.setState({ events: run.shifts }, () => saveEvents(this.state.events));
+    shifts.replace(run.shifts);
     return run;
   };
 
@@ -725,23 +642,20 @@ class Cal extends Component {
 
   manageLock = (lock) => {
     const range = this.visibleRange();
-    const count = this.state.events.filter((ev) =>
+    const count = this.props.shifts.filter((ev) =>
       this.isInRange(ev, range),
     ).length;
-    this.setState(
-      (prevState) => ({
-        events: prevState.events.map((ev) =>
-          this.isInRange(ev, range) ? { ...ev, locked: lock } : ev,
-        ),
-      }),
-      () => saveEvents(this.state.events),
+    shifts.replace(
+      this.props.shifts.map((ev) =>
+        this.isInRange(ev, range) ? { ...ev, locked: lock } : ev,
+      ),
     );
     return count;
   };
 
   handleLock = () => {
     const range = this.visibleRange();
-    const understaffed = this.state.events.filter(
+    const understaffed = this.props.shifts.filter(
       (ev) =>
         this.isInRange(ev, range) &&
         ev.capacity > 0 &&
@@ -772,10 +686,7 @@ class Cal extends Component {
 
   /* ── Drag/resize ────────────────────────────────────────────────────────── */
   resizeEvent = ({ event, start, end }) => {
-    this.setState(
-      (prev) => ({ events: moveShift(prev.events, event.id, { start, end }) }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.move(event.id, { start, end });
   };
 
   moveEvent = ({ event, start, end, isAllDay: droppedOnAllDaySlot }) => {
@@ -786,12 +697,7 @@ class Cal extends Component {
           ? true
           : event.allDay;
     // `event` is the calendar's display copy: update the stored shift by id
-    this.setState(
-      (prev) => ({
-        events: moveShift(prev.events, event.id, { start, end, allDay }),
-      }),
-      () => saveEvents(this.state.events),
-    );
+    shifts.move(event.id, { start, end, allDay });
   };
 
   /* ── Event colour (#7 custom colors) ───────────────────────────────────── */
@@ -829,9 +735,7 @@ class Cal extends Component {
   /* ── Constructor ────────────────────────────────────────────────────────── */
   constructor(props) {
     super(props);
-    const storedEvents = loadEvents(events);
     this.state = {
-      events: storedEvents,
       firstevent: true,
       openSuccess: false,
       SuccessText: '',
@@ -853,7 +757,6 @@ class Cal extends Component {
       currentDate: new Date(),
       // Phones get the day view; a 7-column week is unreadable at 375px
       currentView: window.innerWidth < 600 ? 'day' : 'week',
-      idcnt: nextShiftId(storedEvents) - 1,
       isCreateModalOpen: false,
       newShiftTitle: '',
       newShiftCapacity: '',
@@ -907,7 +810,7 @@ class Cal extends Component {
         this.props.fullshifts && 'full',
         this.props.fullshifts && 'over',
       ];
-      showEvents = this.state.events.filter((e) =>
+      showEvents = this.props.shifts.filter((e) =>
         shownStates.includes(fillState(e)),
       );
       if (this.props.searchEmployee !== '') {
@@ -929,13 +832,13 @@ class Cal extends Component {
       const collected = [];
       if (this.props.partialshifts)
         collected.push(
-          ...this.state.events.filter((e) =>
+          ...this.props.shifts.filter((e) =>
             e.employees.some((emp) => emp.email === myEmail),
           ),
         );
       if (this.props.freeshifts)
         collected.push(
-          ...this.state.events.filter(
+          ...this.props.shifts.filter(
             (e) =>
               e.employees.length < e.capacity &&
               !e.employees.some((emp) => emp.email === myEmail),
@@ -943,7 +846,7 @@ class Cal extends Component {
         );
       if (this.props.fullshifts)
         collected.push(
-          ...this.state.events.filter(
+          ...this.props.shifts.filter(
             (e) =>
               e.employees.length >= e.capacity &&
               !e.employees.some((emp) => emp.email === myEmail),
@@ -985,13 +888,13 @@ class Cal extends Component {
     );
 
     /* ── Stats (#8) ────────────────────────────────────────────────────── */
-    const total = this.state.events.length;
-    const states = this.state.events.map(fillState);
+    const total = this.props.shifts.length;
+    const states = this.props.shifts.map(fillState);
     const emptyCount = states.filter((s) => s === 'empty').length;
     const partCount = states.filter((s) => s === 'partial').length;
     const fullCount = states.filter((s) => s === 'full' || s === 'over').length;
-    const totalSlots = this.state.events.reduce((s, e) => s + e.capacity, 0);
-    const filledSlots = this.state.events.reduce(
+    const totalSlots = this.props.shifts.reduce((s, e) => s + e.capacity, 0);
+    const filledSlots = this.props.shifts.reduce(
       (s, e) => s + Math.min(e.employees.length, e.capacity),
       0,
     );
@@ -1111,7 +1014,7 @@ class Cal extends Component {
               </Button>
               <Button
                 variant='outlined'
-                onClick={() => exportShiftsToCSV(this.state.events)}
+                onClick={() => exportShiftsToCSV(this.props.shifts)}
                 size='small'
               >
                 <GetApp style={{ fontSize: 16, marginRight: 5 }} />
@@ -1369,7 +1272,7 @@ class Cal extends Component {
                   onSubmit={this.handleAdd}
                   id='shift-employee-search'
                   label='Přidat zaměstnance'
-                  options={getUserOptions().filter(
+                  options={employeeOptions(users.get()).filter(
                     (o) =>
                       !this.state.dialoginfo.employees.some(
                         (e) => e.email === o.value.email,
@@ -2074,7 +1977,7 @@ Cal.propTypes = {
   employeeShowCapacity: PropTypes.bool,
   employeeShowAssignees: PropTypes.bool,
   employeeShowOnlyAvailable: PropTypes.bool,
-  onEventsChange: PropTypes.func,
+  shifts: PropTypes.array.isRequired,
 };
 
 Cal.defaultProps = {
@@ -2085,4 +1988,4 @@ Cal.defaultProps = {
   employeeShowOnlyAvailable: false,
 };
 
-export default withStyles(styles)(Cal);
+export default withStyles(styles)(withStore(shifts, 'shifts')(Cal));
