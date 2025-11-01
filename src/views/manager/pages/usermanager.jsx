@@ -24,8 +24,7 @@ import InputAdornment from '@material-ui/core/InputAdornment';
 import { scheduledHours, isoWeekRange } from '../../../domain/shift';
 import { shifts, users } from '../../../store/app.js';
 import { withStore } from '../../../store/react.jsx';
-import Snackbar from '@material-ui/core/Snackbar';
-import SnackbarContent from '@material-ui/core/SnackbarContent';
+import { withNotify } from '../../../components/notify/Notify';
 
 class Usermanager extends React.Component {
   constructor(props) {
@@ -39,9 +38,6 @@ class Usermanager extends React.Component {
       isEditModalOpen: false,
       isConfirmDeleteOpen: false,
       pendingDeleteId: null,
-      lastDeletedUser: null,
-      restoreDeleted: null,
-      openUndo: false,
       edituser: {
         id: props.users.length,
         firstname: '',
@@ -74,28 +70,13 @@ class Usermanager extends React.Component {
   confirmDelete = () => {
     const id = this.state.pendingDeleteId;
     const removed = this.props.users.find((item) => item.id === id);
+    if (!removed) return;
     const { restore } = users.remove(id);
-    this.setState({
-      isConfirmDeleteOpen: false,
-      pendingDeleteId: null,
-      lastDeletedUser: removed,
-      restoreDeleted: restore,
-      openUndo: true,
-    });
-  };
-
-  handleUndoDelete = () => {
-    const { lastDeletedUser, restoreDeleted } = this.state;
-    if (!lastDeletedUser) {
-      this.setState({ openUndo: false });
-      return;
-    }
-    restoreDeleted();
-    this.setState({
-      lastDeletedUser: null,
-      restoreDeleted: null,
-      openUndo: false,
-    });
+    this.setState({ isConfirmDeleteOpen: false, pendingDeleteId: null });
+    this.props.notify.undo(
+      `Uživatel „${removed.firstname} ${removed.lastname}“ byl smazán`,
+      restore,
+    );
   };
 
   handleEdit = (id) => {
@@ -352,31 +333,6 @@ class Usermanager extends React.Component {
             </Button>
           </DialogActions>
         </Dialog>
-
-        {/* ── Undo snackbar ─────────────────────────────────────────── */}
-        <Snackbar
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          open={this.state.openUndo}
-          autoHideDuration={6000}
-          onClose={() => this.setState({ openUndo: false })}
-        >
-          <SnackbarContent
-            message={
-              this.state.lastDeletedUser
-                ? `Uživatel „${this.state.lastDeletedUser.firstname} ${this.state.lastDeletedUser.lastname}“ byl smazán`
-                : 'Uživatel byl smazán'
-            }
-            action={
-              <Button
-                color='secondary'
-                size='small'
-                onClick={this.handleUndoDelete}
-              >
-                Vrátit zpět
-              </Button>
-            }
-          />
-        </Snackbar>
       </div>
     );
   }
@@ -385,6 +341,9 @@ class Usermanager extends React.Component {
 Usermanager.propTypes = {
   classes: PropTypes.object.isRequired,
   users: PropTypes.array.isRequired,
+  notify: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(withStore(users, 'users')(Usermanager));
+export default withStyles(styles)(
+  withNotify(withStore(users, 'users')(Usermanager)),
+);

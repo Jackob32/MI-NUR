@@ -337,7 +337,7 @@ test('does not mutate its input', () => { /* deep-equal input before/after */ })
 
 ### Task 8: Notifications
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/components/notify/Notify.jsx`, `src/index.jsx`, `src/components/calendar/Calendar.jsx`, `src/views/manager/pages/usermanager.jsx`
 - **verify:** `pnpm test && pnpm build`. Browser: success, error and undo snackbars look as before, and only one is visible at a time (a new one replaces the old).
 - **max_attempts:** 2

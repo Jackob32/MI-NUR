@@ -6,6 +6,7 @@ import { MuiThemeProvider } from '@material-ui/core/styles';
 import CssBaseline from '@material-ui/core/CssBaseline';
 import './locale';
 import theme from './theme';
+import { NotifyProvider } from './components/notify/Notify';
 import indexRoutes from './routes/index';
 import Index from './views/';
 
@@ -16,15 +17,17 @@ const history = createHashHistory();
 ReactDOM.render(
   <MuiThemeProvider theme={theme}>
     <CssBaseline />
-    <Router history={history}>
-      <Switch>
-        <Route path='/' component={Index} exact />
-        <Route path='/login' component={Index} exact />
-        {indexRoutes.map((route) => (
-          <Route {...route} key={route.path} />
-        ))}
-      </Switch>
-    </Router>
+    <NotifyProvider>
+      <Router history={history}>
+        <Switch>
+          <Route path='/' component={Index} exact />
+          <Route path='/login' component={Index} exact />
+          {indexRoutes.map((route) => (
+            <Route {...route} key={route.path} />
+          ))}
+        </Switch>
+      </Router>
+    </NotifyProvider>
   </MuiThemeProvider>,
   document.querySelector('#root'),
 );

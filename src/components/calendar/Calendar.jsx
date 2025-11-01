@@ -26,6 +26,7 @@ import StatCard from '../common/StatCard';
 import { COLORS, STATUS, mix } from '../../constants/colors';
 import Toolbar from './Toolbar';
 import Event from './Event';
+import { withNotify } from '../notify/Notify';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import {
@@ -53,67 +54,11 @@ import Switch from '@material-ui/core/Switch';
 import Lock from '@material-ui/icons/Lock';
 import LockOpen from '@material-ui/icons/LockOpen';
 import Typography from '@material-ui/core/Typography/Typography';
-import SnackbarContent from '@material-ui/core/SnackbarContent/SnackbarContent';
-import IconButton from '@material-ui/core/IconButton/IconButton';
-import classNames from 'classnames';
-import CheckCircleIcon from '@material-ui/icons/CheckCircle';
-import ErrorIcon from '@material-ui/icons/Error';
-import InfoIcon from '@material-ui/icons/Info';
-import CloseIcon from '@material-ui/icons/Close';
-import WarningIcon from '@material-ui/icons/Warning';
-import Snackbar from '@material-ui/core/Snackbar/Snackbar';
 import GetApp from '@material-ui/icons/GetApp';
 import FileCopy from '@material-ui/icons/FileCopy';
 
 // stored users win; seed rows still resolve people missing from them
 const assignableUsers = () => [...users.get(), ...seedUsers];
-
-/* ─── Snackbar component ────────────────────────────────────────────────────── */
-const styles1 = (theme) => ({
-  success: { backgroundColor: COLORS.green },
-  error: { backgroundColor: theme.palette.error.dark },
-  info: { backgroundColor: theme.palette.primary.dark },
-  warning: { backgroundColor: COLORS.amber },
-  icon: { fontSize: 20 },
-  iconVariant: { opacity: 0.9, marginRight: theme.spacing.unit },
-  message: { display: 'flex', alignItems: 'center' },
-});
-const variantIcon = {
-  success: CheckCircleIcon,
-  warning: WarningIcon,
-  error: ErrorIcon,
-  info: InfoIcon,
-};
-
-function MySnackbarContent(props) {
-  const { classes, className, message, onClose, variant, ...other } = props;
-  const Icon = variantIcon[variant];
-  return (
-    <SnackbarContent
-      className={classNames(classes[variant], className)}
-      aria-describedby='client-snackbar'
-      message={
-        <span id='client-snackbar' className={classes.message}>
-          <Icon className={classNames(classes.icon, classes.iconVariant)} />
-          {message}
-        </span>
-      }
-      action={[
-        <IconButton
-          key='close'
-          aria-label='Close'
-          color='inherit'
-          className={classes.close}
-          onClick={onClose}
-        >
-          <CloseIcon className={classes.icon} />
-        </IconButton>,
-      ]}
-      {...other}
-    />
-  );
-}
-const MySnackbarContentWrapper = withStyles(styles1)(MySnackbarContent);
 
 /* ─── Czech plurals: 1 směna, 2–4 směny, 0 / 5+ směn ───────────────────────── */
 const shiftsWord = (n) =>
@@ -193,16 +138,6 @@ class Cal extends Component {
     }
   };
 
-  /* ── Snackbar helpers ───────────────────────────────────────────────────── */
-  openSuccess = (text) =>
-    this.setState({ openSuccess: true, SuccessText: text });
-  openUndo = (text, undoAction) =>
-    this.setState({ openUndo: true, UndoText: text, undoAction });
-  openError = (text) => this.setState({ openError: true, ErrorText: text });
-
-  handleSnackClose = () =>
-    this.setState({ openSuccess: false, openUndo: false, openError: false });
-
   /* ── Slot selection (create) ────────────────────────────────────────────── */
   handleSelect = ({ start, end }) => {
     if (this.props.auth === 'manager') {
@@ -238,7 +173,7 @@ class Cal extends Component {
       pendingSlot &&
       new Date(pendingSlot.start) >= new Date(pendingSlot.end)
     ) {
-      this.openError('Začátek směny musí být před koncem.');
+      this.props.notify.error('Začátek směny musí být před koncem.');
       return;
     }
     const baseEvent = {
@@ -272,7 +207,7 @@ class Cal extends Component {
       newShiftRepeatWeeks: 1,
       pendingSlot: null,
     });
-    this.openSuccess(
+    this.props.notify.success(
       repeatWeeks > 1
         ? `Vytvořeno ${repeatWeeks} opakujících se směn`
         : 'Byla vložena nová směna',
@@ -296,7 +231,9 @@ class Cal extends Component {
     if (this.state.searchEmployee && this.state.searchEmployee.value) {
       const user = this.state.searchEmployee.value;
       if (this.state.dialoginfo.employees.some((e) => e.email === user.email)) {
-        this.openError('Tento zaměstnanec je již přiřazen k této směně.');
+        this.props.notify.error(
+          'Tento zaměstnanec je již přiřazen k této směně.',
+        );
         return;
       }
       this.setState({
@@ -321,7 +258,7 @@ class Cal extends Component {
     shifts.add([duplicate]);
     this.setState({ firstevent: false });
     this.handleClose();
-    this.openSuccess(`Směna ${duplicate.title} byla zduplikována`);
+    this.props.notify.success(`Směna ${duplicate.title} byla zduplikována`);
   };
 
   /* ── Copy shift to next week (#17) ──────────────────────────────────────── */
@@ -335,7 +272,7 @@ class Cal extends Component {
     };
     shifts.add([copied]);
     this.handleClose();
-    this.openSuccess('Směna zkopírována na příští týden');
+    this.props.notify.success('Směna zkopírována na příští týden');
   };
 
   /* ── Bulk copy current week ──────────────────────────────────────────────── */
@@ -349,7 +286,9 @@ class Cal extends Component {
       (e) => new Date(e.start) >= start && new Date(e.start) <= end,
     );
     if (toCopy.length === 0) {
-      this.openError('V tomto týdnu nejsou žádné směny ke zkopírování.');
+      this.props.notify.error(
+        'V tomto týdnu nejsou žádné směny ke zkopírování.',
+      );
       return;
     }
 
@@ -361,7 +300,7 @@ class Cal extends Component {
     }));
 
     shifts.add(copies);
-    this.openSuccess(
+    this.props.notify.success(
       `Na příští týden zkopírováno: ${copies.length} ${shiftsWord(copies.length)}`,
     );
   };
@@ -369,7 +308,7 @@ class Cal extends Component {
   handleSubmit = () => {
     const capacity = parseCapacity(this.state.dialoginfo.capacity);
     if (!capacity) {
-      this.openError('Kapacita musí být celé číslo alespoň 1.');
+      this.props.notify.error('Kapacita musí být celé číslo alespoň 1.');
       return;
     }
     const dialoginfo = { ...this.state.dialoginfo, capacity };
@@ -377,7 +316,7 @@ class Cal extends Component {
     const end = new Date(dialoginfo.end);
     // a cleared datetime field yields an Invalid Date, which compares as false
     if (isNaN(start) || isNaN(end) || start >= end) {
-      this.openError('Začátek směny musí být před koncem.');
+      this.props.notify.error('Začátek směny musí být před koncem.');
       return;
     }
     const conflicts = doubleBooked(
@@ -389,7 +328,7 @@ class Cal extends Component {
       const names = conflicts
         .map((c) => `${c.firstname} ${c.lastname}`)
         .join(', ');
-      this.openError(`Varování: ${names} má překrývající se směnu.`);
+      this.props.notify.error(`Varování: ${names} má překrývající se směnu.`);
     }
     shifts.update(dialoginfo);
     this.handleClose();
@@ -403,7 +342,7 @@ class Cal extends Component {
         employees: before.filter((e) => e.id !== id),
       },
     }));
-    this.openUndo('Zaměstnanec odebrán ze směny', () =>
+    this.props.notify.undo('Zaměstnanec odebrán ze směny', () =>
       this.setState((prev) => ({
         dialoginfo: { ...prev.dialoginfo, employees: before },
       })),
@@ -431,14 +370,7 @@ class Cal extends Component {
     const { restore } = shifts.remove(removed.id);
     this.setState({ isConfirmDeleteOpen: false });
     this.handleClose();
-    this.openUndo(`Směna „${removed.title}“ byla smazána`, restore);
-  };
-
-  /* ── Functional undo (#2) ───────────────────────────────────────────────── */
-  handleUndo = () => {
-    const { undoAction } = this.state;
-    this.setState({ openUndo: false, undoAction: null });
-    if (undoAction) undoAction();
+    this.props.notify.undo(`Směna „${removed.title}“ byla smazána`, restore);
   };
 
   /* ── Employee: click shift ──────────────────────────────────────────────── */
@@ -487,7 +419,7 @@ class Cal extends Component {
 
     shifts.update({ ...currentEvent, interests: newInterests });
     this.setState({ isShiftDetailOpen: false });
-    this.openSuccess(
+    this.props.notify.success(
       level ? `Uloženo: ${levelById(level)?.label || level}` : 'Zájem byl odebrán',
     );
   };
@@ -495,7 +427,7 @@ class Cal extends Component {
   /* ── Employee: enroll / unenroll (#16 capacity enforcement) ────────────── */
   addUserToEvent = (e) => {
     if (e.locked) {
-      this.openError('Tato směna je uzamčena.');
+      this.props.notify.error('Tato směna je uzamčena.');
       return;
     }
     const currentEvent = this.props.shifts.find((x) => x.id === e.id);
@@ -509,7 +441,7 @@ class Cal extends Component {
       );
       shifts.update({ ...currentEvent, employees: updatedEmployees });
       this.setState({ firstevent: false });
-      this.openSuccess('Odhlásili jste se ze směny');
+      this.props.notify.success('Odhlásili jste se ze směny');
     } else if (currentEvent.employees.length < currentEvent.capacity) {
       const user = users
         .get()
@@ -520,9 +452,9 @@ class Cal extends Component {
         employees: [...currentEvent.employees, user],
       });
       this.setState({ firstevent: false });
-      this.openSuccess('Přihlásili jste se na směnu');
+      this.props.notify.success('Přihlásili jste se na směnu');
     } else {
-      this.openError('Směna je plně obsazena.');
+      this.props.notify.error('Směna je plně obsazena.');
     }
   };
 
@@ -534,16 +466,16 @@ class Cal extends Component {
     if (!user) return;
     const event = this.state.dialoginfo;
     if (event.employees.some((e) => e.email === email)) {
-      this.openError('Tento zaměstnanec je již přiřazen.');
+      this.props.notify.error('Tento zaměstnanec je již přiřazen.');
       return;
     }
     if (event.employees.length >= event.capacity) {
-      this.openError('Směna je plně obsazena.');
+      this.props.notify.error('Směna je plně obsazena.');
       return;
     }
     const conflicts = doubleBooked(event, [user], this.props.shifts);
     if (conflicts.length > 0) {
-      this.openError(
+      this.props.notify.error(
         `${user.firstname} ${user.lastname} má překrývající se směnu.`,
       );
       return;
@@ -554,7 +486,7 @@ class Cal extends Component {
         employees: [...prevState.dialoginfo.employees, user],
       },
     }));
-    this.openSuccess(`${user.firstname} ${user.lastname} přidán/a`);
+    this.props.notify.success(`${user.firstname} ${user.lastname} přidán/a`);
   };
 
   /* ── Manager: clear interests ────────────────────────────────────────────── */
@@ -568,7 +500,7 @@ class Cal extends Component {
         dialoginfo: { ...prevState.dialoginfo, interests: [] },
       }));
     }
-    this.openSuccess('Zájmy směny byly vymazány');
+    this.props.notify.success('Zájmy směny byly vymazány');
   };
 
   /* ── Auto-assign single shift ────────────────────────────────────────────── */
@@ -577,7 +509,7 @@ class Cal extends Component {
     const evIdx = this.props.shifts.findIndex((x) => x.id === draft.id);
     if (evIdx < 0) return;
     if (draft.locked) {
-      this.openError('Směna je uzamčena.');
+      this.props.notify.error('Směna je uzamčena.');
       return;
     }
 
@@ -590,14 +522,14 @@ class Cal extends Component {
     const { employees } = run.shifts[evIdx];
     shifts.update({ ...this.props.shifts[evIdx], employees });
     this.setState({ dialoginfo: { ...draft, employees } });
-    this.openSuccess(`Nová přiřazení: ${run.assigned}`);
+    this.props.notify.success(`Nová přiřazení: ${run.assigned}`);
   };
 
   /* ── Auto-assign all shifts ──────────────────────────────────────────────── */
   applyAutoAssignToAll = (strategy) => {
     const run = autoAssign(this.props.shifts, assignableUsers(), { strategy });
     if (run.considered === 0) {
-      this.openError('Žádné směny se zájmy k přiřazení.');
+      this.props.notify.error('Žádné směny se zájmy k přiřazení.');
       return null;
     }
     shifts.replace(run.shifts);
@@ -607,7 +539,7 @@ class Cal extends Component {
   handleAutoAssignAll = (mode) => {
     const run = this.applyAutoAssignToAll(mode);
     if (!run) return;
-    this.openSuccess(
+    this.props.notify.success(
       `Auto-přiřazení hotovo – nová přiřazení: ${run.assigned} (posouzené směny: ${run.considered})`,
     );
   };
@@ -615,7 +547,7 @@ class Cal extends Component {
   handleAutoAssignMRV = () => {
     const run = this.applyAutoAssignToAll('mrv');
     if (!run) return;
-    this.openSuccess(
+    this.props.notify.success(
       `MRV hotovo – nová přiřazení: ${run.assigned} (posouzené směny: ${run.considered})`,
     );
   };
@@ -669,19 +601,19 @@ class Cal extends Component {
       });
     } else {
       const count = this.manageLock(true);
-      this.openSuccess(`Uzamčeno: ${count} ${shiftsWord(count)}`);
+      this.props.notify.success(`Uzamčeno: ${count} ${shiftsWord(count)}`);
     }
   };
 
   confirmLock = () => {
     const count = this.manageLock(true);
     this.setState({ isLockWarningOpen: false });
-    this.openSuccess(`Uzamčeno: ${count} ${shiftsWord(count)}`);
+    this.props.notify.success(`Uzamčeno: ${count} ${shiftsWord(count)}`);
   };
 
   handleOpen = () => {
     const count = this.manageLock(false);
-    this.openSuccess(`Odemčeno: ${count} ${shiftsWord(count)}`);
+    this.props.notify.success(`Odemčeno: ${count} ${shiftsWord(count)}`);
   };
 
   /* ── Drag/resize ────────────────────────────────────────────────────────── */
@@ -737,12 +669,6 @@ class Cal extends Component {
     super(props);
     this.state = {
       firstevent: true,
-      openSuccess: false,
-      SuccessText: '',
-      openUndo: false,
-      UndoText: '',
-      openError: false,
-      ErrorText: '',
       dialoginfo: {
         id: 0,
         title: 'Volne',
@@ -770,7 +696,6 @@ class Cal extends Component {
       shiftDetailEvent: null,
       isLockWarningOpen: false,
       lockWarningUnderstaffed: 0,
-      undoAction: null,
       searchEmployee: null,
     };
     if (this.props.bell === true) this.bell = true;
@@ -1918,53 +1843,6 @@ class Cal extends Component {
             </>
           </Dialog>
         )}
-
-        {/* ── Snackbars ─────────────────────────────────────────────── */}
-        <Snackbar
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          open={this.state.openSuccess}
-          autoHideDuration={3000}
-          onClose={this.handleSnackClose}
-        >
-          <MySnackbarContentWrapper
-            onClose={this.handleSnackClose}
-            variant='success'
-            message={this.state.SuccessText}
-          />
-        </Snackbar>
-
-        <Snackbar
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          open={this.state.openUndo}
-          autoHideDuration={6000}
-          onClose={this.handleSnackClose}
-        >
-          <SnackbarContent
-            message={this.state.UndoText}
-            action={
-              <Button
-                color='secondary'
-                size='small'
-                onClick={this.handleUndo}
-              >
-                Vrátit zpět
-              </Button>
-            }
-          />
-        </Snackbar>
-
-        <Snackbar
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          open={this.state.openError}
-          autoHideDuration={4000}
-          onClose={this.handleSnackClose}
-        >
-          <MySnackbarContentWrapper
-            onClose={this.handleSnackClose}
-            variant='error'
-            message={this.state.ErrorText}
-          />
-        </Snackbar>
       </div>
     );
   }
@@ -1978,6 +1856,7 @@ Cal.propTypes = {
   employeeShowAssignees: PropTypes.bool,
   employeeShowOnlyAvailable: PropTypes.bool,
   shifts: PropTypes.array.isRequired,
+  notify: PropTypes.object.isRequired,
 };
 
 Cal.defaultProps = {
@@ -1988,4 +1867,6 @@ Cal.defaultProps = {
   employeeShowOnlyAvailable: false,
 };
 
-export default withStyles(styles)(withStore(shifts, 'shifts')(Cal));
+export default withStyles(styles)(
+  withNotify(withStore(shifts, 'shifts')(Cal)),
+);
