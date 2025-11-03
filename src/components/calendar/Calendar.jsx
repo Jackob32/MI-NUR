@@ -2,55 +2,26 @@ import React, { Component } from 'react';
 import BigCalendar from 'react-big-calendar';
 import moment from 'moment';
 import './Cal.css';
-import styles from '../../styles';
-import { withStyles } from '@material-ui/core/styles';
 import PropTypes from 'prop-types';
-import TextField from '@material-ui/core/TextField';
-import Dialog from '@material-ui/core/Dialog';
-import DialogActions from '@material-ui/core/DialogActions';
-import DialogContent from '@material-ui/core/DialogContent';
-import DialogContentText from '@material-ui/core/DialogContentText';
-import DialogTitle from '@material-ui/core/DialogTitle';
 import Button from '@material-ui/core/Button';
-import Grid from '@material-ui/core/Grid';
-import Input from '@material-ui/core/Input';
-import InputLabel from '@material-ui/core/InputLabel';
 import { users as seedUsers } from '../../seed.js';
 import { shifts, users } from '../../store/app.js';
-import { employeeOptions } from '../../store/users.js';
 import { withStore } from '../../store/react.jsx';
-import FormControl from '@material-ui/core/FormControl';
-import Usertable from '../usertable/Usertable';
-import Autocomplete from '../autocomplete/Autocomplete';
 import StatCard from '../common/StatCard';
 import { COLORS, STATUS, mix } from '../../constants/colors';
 import Toolbar from './Toolbar';
 import Event from './Event';
+import ConfirmDialog from '../shifts/ConfirmDialog';
+import CreateShiftDialog from '../shifts/CreateShiftDialog';
+import ShiftDetailDialog from '../shifts/ShiftDetailDialog';
+import ShiftEditorDialog from '../shifts/ShiftEditorDialog';
 import { withNotify } from '../notify/Notify';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
-import {
-  toDatetimeLocal,
-  exportShiftsToCSV,
-  formatDuration,
-} from '../../functions';
-import {
-  doubleBooked,
-  fillState,
-  parseCapacity,
-  shiftByWeeks,
-} from '../../domain/shift';
-import { SHIFT_COLORS } from '../../constants/calendar';
-import {
-  INTEREST_LEVELS,
-  levelById,
-  isEligible,
-  byPreference,
-} from '../../domain/interest';
+import { exportShiftsToCSV } from '../../functions';
+import { fillState, shiftByWeeks } from '../../domain/shift';
+import { levelById } from '../../domain/interest';
 import { autoAssign } from '../../domain/assign';
-import FormControlLabel from '@material-ui/core/FormControlLabel/FormControlLabel';
-import Checkbox from '@material-ui/core/Checkbox/Checkbox';
-import Switch from '@material-ui/core/Switch';
 import Lock from '@material-ui/icons/Lock';
 import LockOpen from '@material-ui/icons/LockOpen';
 import Typography from '@material-ui/core/Typography/Typography';
@@ -105,19 +76,19 @@ class Cal extends Component {
         this.setState({ isLockWarningOpen: false });
         return;
       }
-      if (this.state.isShiftDetailOpen) {
-        this.setState({ isShiftDetailOpen: false });
+      if (this.state.detailShift) {
+        this.closeDetail();
         return;
       }
       if (this.state.isConfirmDeleteOpen) {
         this.setState({ isConfirmDeleteOpen: false });
         return;
       }
-      if (this.state.isEditModalOpen) {
+      if (this.state.editingShift) {
         this.handleClose();
         return;
       }
-      if (this.state.isCreateModalOpen) {
+      if (this.state.pendingSlot) {
         this.handleCreateClose();
         return;
       }
@@ -125,8 +96,8 @@ class Cal extends Component {
     if (
       e.key === 'n' &&
       this.props.auth === 'manager' &&
-      !this.state.isEditModalOpen &&
-      !this.state.isCreateModalOpen
+      !this.state.editingShift &&
+      !this.state.pendingSlot
     ) {
       e.preventDefault();
       const now = new Date();
@@ -134,79 +105,26 @@ class Cal extends Component {
       start.setMinutes(0, 0, 0);
       const end = new Date(start);
       end.setHours(end.getHours() + 1);
-      this.setState({ isCreateModalOpen: true, pendingSlot: { start, end } });
+      this.setState({ pendingSlot: { start, end } });
     }
   };
 
   /* ── Slot selection (create) ────────────────────────────────────────────── */
   handleSelect = ({ start, end }) => {
     if (this.props.auth === 'manager') {
-      this.setState({ isCreateModalOpen: true, pendingSlot: { start, end } });
+      this.setState({ pendingSlot: { start, end } });
     }
   };
 
-  handleCreateChange = (prop) => (event) =>
-    this.setState({ [prop]: event.target.value });
+  handleCreateClose = () => this.setState({ pendingSlot: null });
 
-  handleCreateClose = () =>
-    this.setState({
-      isCreateModalOpen: false,
-      newShiftTitle: '',
-      newShiftCapacity: '',
-      pendingSlot: null,
-      newShiftRepeat: false,
-      newShiftRepeatWeeks: 1,
-    });
-
-  handleCreate = () => {
-    const {
-      newShiftTitle,
-      newShiftCapacity,
-      pendingSlot,
-      newShiftColor,
-      newShiftRepeat,
-      newShiftRepeatWeeks,
-    } = this.state;
-    const capacity = parseCapacity(newShiftCapacity);
-    if (!newShiftTitle || !capacity) return;
-    if (
-      pendingSlot &&
-      new Date(pendingSlot.start) >= new Date(pendingSlot.end)
-    ) {
-      this.props.notify.error('Začátek směny musí být před koncem.');
-      return;
-    }
-    const baseEvent = {
-      start: pendingSlot.start,
-      end: pendingSlot.end,
-      title: newShiftTitle,
-      capacity,
-      note: '',
-      locked: false,
-      employees: [],
-      interests: [],
-      color: newShiftColor || null,
-    };
-
-    const eventsToAdd = [baseEvent];
-    const repeatWeeks = newShiftRepeat
-      ? Math.max(1, Math.min(12, parseInt(newShiftRepeatWeeks, 10) || 1))
-      : 1;
+  handleCreate = (draft, repeatWeeks) => {
+    const toAdd = [draft];
     for (let w = 1; w < repeatWeeks; w++) {
-      eventsToAdd.push(shiftByWeeks(baseEvent, w));
+      toAdd.push(shiftByWeeks(draft, w));
     }
-
-    shifts.add(eventsToAdd);
-    this.setState({
-      firstevent: false,
-      isCreateModalOpen: false,
-      newShiftTitle: '',
-      newShiftCapacity: '',
-      newShiftColor: null,
-      newShiftRepeat: false,
-      newShiftRepeatWeeks: 1,
-      pendingSlot: null,
-    });
+    shifts.add(toAdd);
+    this.setState({ firstevent: false, pendingSlot: null });
     this.props.notify.success(
       repeatWeeks > 1
         ? `Vytvořeno ${repeatWeeks} opakujících se směn`
@@ -218,38 +136,15 @@ class Cal extends Component {
   handleClickOpen = (e) => {
     const index = this.props.shifts.findIndex((x) => x.id === e.id);
     if (this.props.auth === 'manager') {
-      const dialoginfo = { ...this.props.shifts[index] };
-      this.setState({ isEditModalOpen: true, dialoginfo });
+      this.setState({ editingShift: { ...this.props.shifts[index] } });
     }
   };
 
-  handleClose = () => this.setState({ isEditModalOpen: false });
+  handleClose = () => this.setState({ editingShift: null });
 
-  handleSearchChange = (value) => this.setState({ searchEmployee: value });
-
-  handleAdd = () => {
-    if (this.state.searchEmployee && this.state.searchEmployee.value) {
-      const user = this.state.searchEmployee.value;
-      if (this.state.dialoginfo.employees.some((e) => e.email === user.email)) {
-        this.props.notify.error(
-          'Tento zaměstnanec je již přiřazen k této směně.',
-        );
-        return;
-      }
-      this.setState({
-        searchEmployee: null,
-        dialoginfo: {
-          ...this.state.dialoginfo,
-          employees: [...this.state.dialoginfo.employees, user],
-        },
-      });
-    }
-  };
-
-  handleDuplicate = () => {
-    const index = this.props.shifts.findIndex(
-      (x) => x.id === this.state.dialoginfo.id,
-    );
+  // Duplicates the stored shift, so unsaved editor changes are not copied.
+  handleDuplicate = (draft) => {
+    const index = this.props.shifts.findIndex((x) => x.id === draft.id);
     const duplicate = {
       ...this.props.shifts[index],
       employees: [],
@@ -262,10 +157,9 @@ class Cal extends Component {
   };
 
   /* ── Copy shift to next week (#17) ──────────────────────────────────────── */
-  handleCopyNextWeek = () => {
-    const ev = this.state.dialoginfo;
+  handleCopyNextWeek = (draft) => {
     const copied = {
-      ...shiftByWeeks(ev, 1),
+      ...shiftByWeeks(draft, 1),
       employees: [],
       interests: [],
       locked: false,
@@ -305,66 +199,18 @@ class Cal extends Component {
     );
   };
 
-  handleSubmit = () => {
-    const capacity = parseCapacity(this.state.dialoginfo.capacity);
-    if (!capacity) {
-      this.props.notify.error('Kapacita musí být celé číslo alespoň 1.');
-      return;
-    }
-    const dialoginfo = { ...this.state.dialoginfo, capacity };
-    const start = new Date(dialoginfo.start);
-    const end = new Date(dialoginfo.end);
-    // a cleared datetime field yields an Invalid Date, which compares as false
-    if (isNaN(start) || isNaN(end) || start >= end) {
-      this.props.notify.error('Začátek směny musí být před koncem.');
-      return;
-    }
-    const conflicts = doubleBooked(
-      dialoginfo,
-      dialoginfo.employees,
-      this.props.shifts,
-    );
-    if (conflicts.length > 0) {
-      const names = conflicts
-        .map((c) => `${c.firstname} ${c.lastname}`)
-        .join(', ');
-      this.props.notify.error(`Varování: ${names} má překrývající se směnu.`);
-    }
-    shifts.update(dialoginfo);
+  handleSave = (shift) => {
+    shifts.update(shift);
     this.handleClose();
   };
 
-  handleUserDelete = (id) => {
-    const before = this.state.dialoginfo.employees;
-    this.setState((prev) => ({
-      dialoginfo: {
-        ...prev.dialoginfo,
-        employees: before.filter((e) => e.id !== id),
-      },
-    }));
-    this.props.notify.undo('Zaměstnanec odebrán ze směny', () =>
-      this.setState((prev) => ({
-        dialoginfo: { ...prev.dialoginfo, employees: before },
-      })),
-    );
-  };
-
-  handleDialogChange = (prop) => (event) => {
-    let val = event.target.value;
-    if (val === 'false') val = false;
-    if (val === 'true') val = true;
-    if (event.target.type === 'datetime-local') val = new Date(val);
-    this.setState((prevState) => ({
-      dialoginfo: { ...prevState.dialoginfo, [prop]: val },
-    }));
-  };
-
   /* ── Confirm delete (#10) ───────────────────────────────────────────────── */
-  handleDelete = () => this.setState({ isConfirmDeleteOpen: true });
+  handleDelete = (draft) =>
+    this.setState({ isConfirmDeleteOpen: true, deleteTarget: draft });
 
   confirmDelete = () => {
     const removed = this.props.shifts.find(
-      (x) => x.id === this.state.dialoginfo.id,
+      (x) => x.id === this.state.deleteTarget.id,
     );
     if (!removed) return;
     const { restore } = shifts.remove(removed.id);
@@ -376,7 +222,7 @@ class Cal extends Component {
   /* ── Employee: click shift ──────────────────────────────────────────────── */
   handleEmployeeShiftClick = (event) => {
     if (this.props.interestMode) {
-      this.setState({ isShiftDetailOpen: true, shiftDetailEvent: event });
+      this.setState({ detailShift: event });
     } else {
       this.addUserToEvent(event);
     }
@@ -384,7 +230,7 @@ class Cal extends Component {
 
   /* ── Employee: express interest ─────────────────────────────────────────── */
   handleExpressInterest = (level) => {
-    const e = this.state.shiftDetailEvent;
+    const e = this.state.detailShift;
     if (!e) return;
     const currentEvent = this.props.shifts.find((x) => x.id === e.id);
     if (!currentEvent) return;
@@ -418,11 +264,13 @@ class Cal extends Component {
     }
 
     shifts.update({ ...currentEvent, interests: newInterests });
-    this.setState({ isShiftDetailOpen: false });
+    this.closeDetail();
     this.props.notify.success(
       level ? `Uloženo: ${levelById(level)?.label || level}` : 'Zájem byl odebrán',
     );
   };
+
+  closeDetail = () => this.setState({ detailShift: null });
 
   /* ── Employee: enroll / unenroll (#16 capacity enforcement) ────────────── */
   addUserToEvent = (e) => {
@@ -458,59 +306,14 @@ class Cal extends Component {
     }
   };
 
-  /* ── Manager: assign from interest list ─────────────────────────────────── */
-  handleAssignFromInterest = (email) => {
-    const user =
-      users.get().find((u) => u.email === email) ||
-      seedUsers.find((u) => u.email === email);
-    if (!user) return;
-    const event = this.state.dialoginfo;
-    if (event.employees.some((e) => e.email === email)) {
-      this.props.notify.error('Tento zaměstnanec je již přiřazen.');
-      return;
-    }
-    if (event.employees.length >= event.capacity) {
-      this.props.notify.error('Směna je plně obsazena.');
-      return;
-    }
-    const conflicts = doubleBooked(event, [user], this.props.shifts);
-    if (conflicts.length > 0) {
-      this.props.notify.error(
-        `${user.firstname} ${user.lastname} má překrývající se směnu.`,
-      );
-      return;
-    }
-    this.setState((prevState) => ({
-      dialoginfo: {
-        ...prevState.dialoginfo,
-        employees: [...prevState.dialoginfo.employees, user],
-      },
-    }));
-    this.props.notify.success(`${user.firstname} ${user.lastname} přidán/a`);
-  };
-
-  /* ── Manager: clear interests ────────────────────────────────────────────── */
-  handleClearInterests = () => {
-    const stored = this.props.shifts.find(
-      (x) => x.id === this.state.dialoginfo.id,
-    );
-    if (stored) {
-      shifts.update({ ...stored, interests: [] });
-      this.setState((prevState) => ({
-        dialoginfo: { ...prevState.dialoginfo, interests: [] },
-      }));
-    }
-    this.props.notify.success('Zájmy směny byly vymazány');
-  };
-
   /* ── Auto-assign single shift ────────────────────────────────────────────── */
-  handleAutoAssignShift = (mode) => {
-    const draft = this.state.dialoginfo;
+  // Returns the new staff for the editor's draft, or null when nothing ran.
+  handleAutoAssignShift = (mode, draft) => {
     const evIdx = this.props.shifts.findIndex((x) => x.id === draft.id);
-    if (evIdx < 0) return;
+    if (evIdx < 0) return null;
     if (draft.locked) {
       this.props.notify.error('Směna je uzamčena.');
-      return;
+      return null;
     }
 
     // the editor draft, with its unsaved staff, stands in for the stored shift
@@ -521,8 +324,8 @@ class Cal extends Component {
     );
     const { employees } = run.shifts[evIdx];
     shifts.update({ ...this.props.shifts[evIdx], employees });
-    this.setState({ dialoginfo: { ...draft, employees } });
     this.props.notify.success(`Nová přiřazení: ${run.assigned}`);
+    return employees;
   };
 
   /* ── Auto-assign all shifts ──────────────────────────────────────────────── */
@@ -669,34 +472,16 @@ class Cal extends Component {
     super(props);
     this.state = {
       firstevent: true,
-      dialoginfo: {
-        id: 0,
-        title: 'Volne',
-        start: new Date(new Date().setHours(new Date().getHours() - 3)),
-        end: new Date(new Date().setHours(new Date().getHours() + 3)),
-        capacity: 5,
-        note: '',
-        employees: [],
-        interests: [],
-        color: null,
-      },
+      editingShift: null,
+      deleteTarget: null,
       currentDate: new Date(),
       // Phones get the day view; a 7-column week is unreadable at 375px
       currentView: window.innerWidth < 600 ? 'day' : 'week',
-      isCreateModalOpen: false,
-      newShiftTitle: '',
-      newShiftCapacity: '',
-      newShiftColor: null,
-      newShiftRepeat: false,
-      newShiftRepeatWeeks: 1,
       pendingSlot: null,
-      isEditModalOpen: false,
       isConfirmDeleteOpen: false,
-      isShiftDetailOpen: false,
-      shiftDetailEvent: null,
+      detailShift: null,
       isLockWarningOpen: false,
       lockWarningUnderstaffed: 0,
-      searchEmployee: null,
     };
     if (this.props.bell === true) this.bell = true;
   }
@@ -715,8 +500,6 @@ class Cal extends Component {
   }
 
   render() {
-    const { classes } = this.props;
-
     /* ── Visibility flags for employee view ───────────────────────────── */
     const isEmployee = this.props.auth !== 'manager';
     const showCapacity =
@@ -825,16 +608,6 @@ class Cal extends Component {
     );
     const fillRate =
       totalSlots > 0 ? Math.round((filledSlots / totalSlots) * 100) : 0;
-
-    /* ── Interests summary for detail dialog ────────────────────────────── */
-    const detailEvent = this.state.shiftDetailEvent;
-    const myEmail = this.props.searchEmployee;
-    const myInterest = detailEvent
-      ? (detailEvent.interests || []).find((i) => i.email === myEmail)
-      : null;
-
-    /* ── Interests panel for edit dialog ────────────────────────────────── */
-    const editInterests = this.state.dialoginfo.interests || [];
 
     return (
       <div className='App'>
@@ -1019,837 +792,61 @@ class Cal extends Component {
           />
         )}
 
-        {/* ── Edit dialog ──────────────────────────────────────────── */}
-        <Dialog
-          open={this.state.isEditModalOpen}
+        <ShiftEditorDialog
+          shift={this.state.editingShift}
+          interestMode={this.props.interestMode}
+          onSave={this.handleSave}
+          onDelete={this.handleDelete}
+          onDuplicate={this.handleDuplicate}
+          onCopyNextWeek={this.handleCopyNextWeek}
+          onAutoAssign={this.handleAutoAssignShift}
           onClose={this.handleClose}
-          aria-labelledby='edit-shift-dialog-title'
-          maxWidth='md'
-          fullWidth
-          scroll='paper'
-        >
-          <DialogTitle id='edit-shift-dialog-title'>
-            Úprava směny: {this.state.dialoginfo.title || ''}
-          </DialogTitle>
-          <DialogContent>
-            <FormControl fullWidth className={classes.formControl}>
-              <InputLabel htmlFor='edit-title'>Název směny</InputLabel>
-              <Input
-                id='edit-title'
-                type='text'
-                value={this.state.dialoginfo.title || ''}
-                onChange={this.handleDialogChange('title')}
-                autoFocus
-              />
-            </FormControl>
+        />
 
-            <Grid
-              container
-              spacing={16}
-              alignItems='flex-end'
-              style={{ marginTop: 8 }}
-            >
-              <Grid item md={4} xs={12}>
-                <FormControl fullWidth className={classes.formControl}>
-                  <InputLabel htmlFor='edit-start'>Začátek</InputLabel>
-                  <Input
-                    id='edit-start'
-                    type='datetime-local'
-                    value={toDatetimeLocal(this.state.dialoginfo.start)}
-                    onChange={this.handleDialogChange('start')}
-                  />
-                </FormControl>
-              </Grid>
-              <Grid item md={4} xs={12}>
-                <FormControl fullWidth className={classes.formControl}>
-                  <InputLabel htmlFor='edit-end'>Konec</InputLabel>
-                  <Input
-                    id='edit-end'
-                    type='datetime-local'
-                    value={toDatetimeLocal(this.state.dialoginfo.end)}
-                    onChange={this.handleDialogChange('end')}
-                  />
-                </FormControl>
-              </Grid>
-              <Grid item md={4} xs={12}>
-                <FormControl fullWidth className={classes.formControl}>
-                  <InputLabel htmlFor='edit-capacity'>Kapacita</InputLabel>
-                  <Input
-                    id='edit-capacity'
-                    type='number'
-                    inputProps={{ min: 1 }}
-                    value={this.state.dialoginfo.capacity || ''}
-                    onChange={this.handleDialogChange('capacity')}
-                  />
-                </FormControl>
-              </Grid>
-            </Grid>
-
-            <TextField
-              id='edit-note'
-              label='Poznámka'
-              placeholder='Volitelná poznámka ke směně…'
-              multiline
-              rows={2}
-              margin='normal'
-              variant='outlined'
-              fullWidth
-              value={this.state.dialoginfo.note || ''}
-              onChange={this.handleDialogChange('note')}
-              style={{ marginTop: 16 }}
-            />
-
-            <FormControlLabel
-              style={{ marginTop: 4 }}
-              control={
-                <Switch
-                  color='primary'
-                  checked={!!this.state.dialoginfo.locked}
-                  onChange={(e) => {
-                    const locked = e.target.checked;
-                    this.setState((ps) => ({
-                      dialoginfo: { ...ps.dialoginfo, locked },
-                    }));
-                  }}
-                />
-              }
-              label={
-                this.state.dialoginfo.locked
-                  ? 'Uzamčeno — zaměstnanci se nemohou přihlásit ani odhlásit'
-                  : 'Odemčeno'
-              }
-            />
-
-            {/* ── Color picker (#7) ─────────────────────────────── */}
-            <div style={{ marginTop: 12 }}>
-              <Typography
-                variant='caption'
-                color='textSecondary'
-                style={{ display: 'block', marginBottom: 6 }}
-              >
-                Barva směny (prázdné = automatická dle obsazenosti)
-              </Typography>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 6,
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                }}
-              >
-                {SHIFT_COLORS.map((c) => (
-                  <div
-                    key={c}
-                    onClick={() =>
-                      this.setState((ps) => ({
-                        dialoginfo: { ...ps.dialoginfo, color: c },
-                      }))
-                    }
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 6,
-                      backgroundColor: c,
-                      cursor: 'pointer',
-                      boxSizing: 'border-box',
-                      border:
-                        this.state.dialoginfo.color === c
-                          ? '2.5px solid #0F172A'
-                          : '2.5px solid transparent',
-                    }}
-                  />
-                ))}
-                <div
-                  onClick={() =>
-                    this.setState((ps) => ({
-                      dialoginfo: { ...ps.dialoginfo, color: null },
-                    }))
-                  }
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 6,
-                    cursor: 'pointer',
-                    background:
-                      'linear-gradient(135deg,#f00 0%,#0f0 50%,#00f 100%)',
-                    boxSizing: 'border-box',
-                    border: !this.state.dialoginfo.color
-                      ? '2.5px solid #0F172A'
-                      : '2.5px solid transparent',
-                  }}
-                  title='Auto (podle obsazenosti)'
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 8,
-                marginTop: 12,
-              }}
-            >
-              <div style={{ flex: 1 }}>
-                <Autocomplete
-                  value={this.state.searchEmployee}
-                  onChange={this.handleSearchChange}
-                  onSubmit={this.handleAdd}
-                  id='shift-employee-search'
-                  label='Přidat zaměstnance'
-                  options={employeeOptions(users.get()).filter(
-                    (o) =>
-                      !this.state.dialoginfo.employees.some(
-                        (e) => e.email === o.value.email,
-                      ),
-                  )}
-                />
-              </div>
-              <Button
-                variant='contained'
-                color='primary'
-                onClick={this.handleAdd}
-                style={{ flexShrink: 0, marginTop: 6 }}
-              >
-                Přidat
-              </Button>
-            </div>
-
-            <Grid container spacing={8} style={{ marginTop: 8 }}>
-              <Grid item xs={12}>
-                <Usertable
-                  data={this.state.dialoginfo.employees || []}
-                  onDelete={this.handleUserDelete}
-                  initialRowsPerPage={3}
-                  compact
-                />
-              </Grid>
-            </Grid>
-
-            {/* ── Interests panel ───────────────────────────────── */}
-            {this.props.interestMode && (
-              <div style={{ marginTop: 20 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: 8,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: 'inherit',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      color: '#475569',
-                    }}
-                  >
-                    Vyjádřené zájmy ({editInterests.length})
-                  </span>
-                  {editInterests.length > 0 && (
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <Button
-                        size='small'
-                        color='primary'
-                        onClick={() => this.handleAutoAssignShift('greedy')}
-                      >
-                        Přiřadit dle zájmu
-                      </Button>
-                      <Button
-                        size='small'
-                        color='primary'
-                        onClick={() => this.handleAutoAssignShift('balanced')}
-                      >
-                        Rovnoměrně
-                      </Button>
-                      <Button
-                        size='small'
-                        onClick={this.handleClearInterests}
-                        style={{ color: COLORS.ink3 }}
-                      >
-                        Vymazat vše
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {editInterests.length === 0 ? (
-                  <div
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: 8,
-                      background: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: 'inherit',
-                        fontSize: '0.82rem',
-                        color: '#64748B',
-                      }}
-                    >
-                      Žádné vyjádřené zájmy pro tuto směnu.
-                    </span>
-                  </div>
-                ) : (
-                  <div
-                    style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
-                  >
-                    {[...editInterests]
-                      .sort(byPreference)
-                      .map((i) => {
-                        const isAssigned = this.state.dialoginfo.employees.some(
-                          (e) => e.email === i.email,
-                        );
-                        const canAssign = isEligible(i.level) && !isAssigned;
-                        const color = levelById(i.level)?.color || '#64748B';
-                        return (
-                          <div
-                            key={i.email}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 10,
-                              padding: '7px 10px',
-                              borderRadius: 8,
-                              background: '#F8FAFC',
-                              border: '1px solid #E2E8F0',
-                              fontFamily: 'inherit',
-                            }}
-                          >
-                            <span
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: '50%',
-                                flexShrink: 0,
-                                background: color,
-                              }}
-                            />
-                            <span
-                              style={{
-                                flex: 1,
-                                fontSize: '0.83rem',
-                                fontWeight: 500,
-                                color: '#0F172A',
-                                fontFamily: 'inherit',
-                              }}
-                            >
-                              {i.firstname} {i.lastname}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: '0.75rem',
-                                fontWeight: 600,
-                                fontFamily: 'inherit',
-                                color,
-                              }}
-                            >
-                              {levelById(i.level)?.label || i.level}
-                            </span>
-                            {isAssigned ? (
-                              <span
-                                style={{
-                                  fontSize: '0.72rem',
-                                  color: '#059669',
-                                  fontWeight: 600,
-                                  fontFamily: 'inherit',
-                                }}
-                              >
-                                ✓ Přiřazen
-                              </span>
-                            ) : canAssign ? (
-                              <Button
-                                size='small'
-                                variant='outlined'
-                                color='primary'
-                                style={{
-                                  minWidth: 'auto',
-                                  padding: '2px 8px',
-                                  fontSize: '0.72rem',
-                                  height: 26,
-                                }}
-                                onClick={() =>
-                                  this.handleAssignFromInterest(i.email)
-                                }
-                              >
-                                Přiřadit
-                              </Button>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
-            )}
-          </DialogContent>
-
-          <DialogActions>
-            <Button
-              onClick={this.handleDelete}
-              style={{ color: COLORS.red, marginRight: 'auto' }}
-            >
-              Odstranit
-            </Button>
-            <Button onClick={this.handleDuplicate}>Duplikovat</Button>
-            {/* ── Copy to next week (#17) ──────────────────────── */}
-            <Button onClick={this.handleCopyNextWeek}>
-              <FileCopy style={{ fontSize: 15, marginRight: 5 }} />
-              Na příští týden
-            </Button>
-            <Button onClick={this.handleClose}>Zrušit</Button>
-            <Button
-              variant='contained'
-              onClick={this.handleSubmit}
-              color='primary'
-              disabled={!this.state.dialoginfo.title}
-            >
-              Uložit
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* ── Confirm delete dialog (#10) ───────────────────────────── */}
-        <Dialog
+        <ConfirmDialog
           open={this.state.isConfirmDeleteOpen}
-          onClose={() => this.setState({ isConfirmDeleteOpen: false })}
-          maxWidth='xs'
-          fullWidth
+          title='Smazat směnu?'
+          confirmLabel='Smazat'
+          destructive
+          onConfirm={this.confirmDelete}
+          onCancel={() => this.setState({ isConfirmDeleteOpen: false })}
         >
-          <DialogTitle>Smazat směnu?</DialogTitle>
-          <DialogContent>
-            <DialogContentText>
-              Opravdu chcete smazat směnu „{this.state.dialoginfo.title}"? Tuto
-              akci lze vrátit pomocí tlačítka „Vrátit zpět".
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button
-              onClick={() => this.setState({ isConfirmDeleteOpen: false })}
-            >
-              Zrušit
-            </Button>
-            <Button
-              onClick={this.confirmDelete}
-              style={{ color: '#fff', background: COLORS.red }}
-              variant='contained'
-            >
-              Smazat
-            </Button>
-          </DialogActions>
-        </Dialog>
+          Opravdu chcete smazat směnu „{this.state.deleteTarget?.title}"?
+          Tuto akci lze vrátit pomocí tlačítka „Vrátit zpět".
+        </ConfirmDialog>
 
-        {/* ── Lock warning dialog ───────────────────────────────────── */}
-        <Dialog
+        <ConfirmDialog
           open={this.state.isLockWarningOpen}
-          onClose={() => this.setState({ isLockWarningOpen: false })}
-          maxWidth='xs'
-          fullWidth
+          title='Varování: nedostatečné obsazení'
+          confirmLabel='Uzamknout i tak'
+          onConfirm={this.confirmLock}
+          onCancel={() => this.setState({ isLockWarningOpen: false })}
         >
-          <DialogTitle>Varování: nedostatečné obsazení</DialogTitle>
-          <DialogContent>
-            <DialogContentText>
-              <strong>{this.state.lockWarningUnderstaffed}</strong>{' '}
-              {understaffedPhrase(this.state.lockWarningUnderstaffed)} méně než
-              z 50 %. Přesto uzamknout?
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => this.setState({ isLockWarningOpen: false })}>
-              Zrušit
-            </Button>
-            <Button
-              onClick={this.confirmLock}
-              color='primary'
-              variant='contained'
-            >
-              Uzamknout i tak
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <strong>{this.state.lockWarningUnderstaffed}</strong>{' '}
+          {understaffedPhrase(this.state.lockWarningUnderstaffed)} méně než
+          z 50 %. Přesto uzamknout?
+        </ConfirmDialog>
 
-        {/* ── Create dialog ─────────────────────────────────────────── */}
-        <Dialog
-          open={this.state.isCreateModalOpen}
+        <CreateShiftDialog
+          slot={this.state.pendingSlot}
+          onCreate={this.handleCreate}
           onClose={this.handleCreateClose}
-          aria-labelledby='create-dialog-title'
-        >
-          <DialogTitle id='create-dialog-title'>Nová směna</DialogTitle>
-          <DialogContent>
-            {this.state.pendingSlot && (
-              <Typography variant='body2' color='textSecondary'>
-                {moment(this.state.pendingSlot.start).format('dddd D. M. HH:mm')}
-                {' – '}
-                {moment(this.state.pendingSlot.end).format('HH:mm')}
-              </Typography>
-            )}
-            <TextField
-              autoFocus
-              label='Název směny'
-              type='text'
-              fullWidth
-              margin='normal'
-              value={this.state.newShiftTitle}
-              onChange={this.handleCreateChange('newShiftTitle')}
-            />
-            <TextField
-              label='Kapacita'
-              type='number'
-              fullWidth
-              margin='normal'
-              inputProps={{ min: 1 }}
-              value={this.state.newShiftCapacity}
-              onChange={this.handleCreateChange('newShiftCapacity')}
-            />
+        />
 
-            {/* Recurring options */}
-            <div
-              style={{
-                marginTop: 12,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                flexWrap: 'wrap',
-              }}
-            >
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={this.state.newShiftRepeat}
-                    onChange={(e) =>
-                      this.setState({ newShiftRepeat: e.target.checked })
-                    }
-                    color='primary'
-                  />
-                }
-                label='Opakovat týdně'
-              />
-              {this.state.newShiftRepeat && (
-                <TextField
-                  label='Počet týdnů'
-                  type='number'
-                  value={this.state.newShiftRepeatWeeks}
-                  onChange={(e) =>
-                    this.setState({
-                      newShiftRepeatWeeks: Math.max(
-                        1,
-                        Math.min(12, parseInt(e.target.value) || 1),
-                      ),
-                    })
-                  }
-                  inputProps={{ min: 1, max: 12 }}
-                  style={{ width: 110 }}
-                  margin='none'
-                />
-              )}
-            </div>
-
-            {/* Colour picker for new shift */}
-            <div style={{ marginTop: 12 }}>
-              <Typography
-                variant='caption'
-                color='textSecondary'
-                style={{ display: 'block', marginBottom: 6 }}
-              >
-                Barva (prázdné = auto)
-              </Typography>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {SHIFT_COLORS.map((c) => (
-                  <div
-                    key={c}
-                    onClick={() => this.setState({ newShiftColor: c })}
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 5,
-                      backgroundColor: c,
-                      cursor: 'pointer',
-                      boxSizing: 'border-box',
-                      border:
-                        this.state.newShiftColor === c
-                          ? '2.5px solid #0F172A'
-                          : '2.5px solid transparent',
-                    }}
-                  />
-                ))}
-                <div
-                  onClick={() => this.setState({ newShiftColor: null })}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 5,
-                    cursor: 'pointer',
-                    background:
-                      'linear-gradient(135deg,#f00 0%,#0f0 50%,#00f 100%)',
-                    boxSizing: 'border-box',
-                    border: !this.state.newShiftColor
-                      ? '2.5px solid #0F172A'
-                      : '2.5px solid transparent',
-                  }}
-                  title='Auto'
-                />
-              </div>
-            </div>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={this.handleCreateClose}>Zrušit</Button>
-            <Button
-              onClick={this.handleCreate}
-              color='primary'
-              variant='contained'
-              disabled={
-                !this.state.newShiftTitle ||
-                !parseCapacity(this.state.newShiftCapacity)
-              }
-            >
-              {this.state.newShiftRepeat && this.state.newShiftRepeatWeeks > 1
-                ? `Vytvořit (${this.state.newShiftRepeatWeeks}×)`
-                : 'Vytvořit'}
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* ── Employee: Shift detail + interest dialog ─────────────── */}
-        {/* Mounted only with an event: Dialog requires children even when closed */}
-        {detailEvent && (
-          <Dialog
-            open={this.state.isShiftDetailOpen}
-            onClose={() => this.setState({ isShiftDetailOpen: false })}
-            maxWidth='sm'
-            fullWidth
-          >
-            <>
-              <DialogTitle>
-                {detailEvent.title}
-                {detailEvent.locked && (
-                  <Lock
-                    style={{
-                      fontSize: 18,
-                      marginLeft: 8,
-                      verticalAlign: 'middle',
-                      color: '#94A3B8',
-                    }}
-                  />
-                )}
-              </DialogTitle>
-              <DialogContent>
-                {/* Shift info */}
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 16,
-                    flexWrap: 'wrap',
-                    marginBottom: 16,
-                  }}
-                >
-                  <div style={{ minWidth: 120 }}>
-                    <Typography variant='caption' color='textSecondary'>
-                      Čas
-                    </Typography>
-                    <Typography variant='body2'>
-                      {moment(detailEvent.start).format('dd D.M. HH:mm')} –{' '}
-                      {moment(detailEvent.end).format('HH:mm')}
-                    </Typography>
-                    <Typography variant='caption' color='textSecondary'>
-                      ({formatDuration(detailEvent.start, detailEvent.end)})
-                    </Typography>
-                  </div>
-                  {showCapacity && (
-                    <div>
-                      <Typography variant='caption' color='textSecondary'>
-                        Obsazenost
-                      </Typography>
-                      <Typography variant='body2'>
-                        {detailEvent.employees.length} / {detailEvent.capacity}
-                        {detailEvent.employees.length >=
-                        detailEvent.capacity ? (
-                          <span
-                            style={{
-                              color: '#DC2626',
-                              marginLeft: 6,
-                              fontSize: '0.75rem',
-                            }}
-                          >
-                            Plné
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              color: '#059669',
-                              marginLeft: 6,
-                              fontSize: '0.75rem',
-                            }}
-                          >
-                            Volná místa
-                          </span>
-                        )}
-                      </Typography>
-                    </div>
-                  )}
-                </div>
-
-                {/* Note */}
-                {detailEvent.note && (
-                  <div
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 8,
-                      background: '#FFF7ED',
-                      border: '1px solid #FED7AA',
-                      marginBottom: 16,
-                    }}
-                  >
-                    <Typography
-                      variant='caption'
-                      color='textSecondary'
-                      style={{ display: 'block', marginBottom: 2 }}
-                    >
-                      Poznámka vedoucího
-                    </Typography>
-                    <Typography variant='body2'>{detailEvent.note}</Typography>
-                  </div>
-                )}
-
-                {/* Assigned employees */}
-                {showAssignees && detailEvent.employees.length > 0 && (
-                  <div style={{ marginBottom: 16 }}>
-                    <Typography
-                      variant='caption'
-                      color='textSecondary'
-                      style={{ display: 'block', marginBottom: 6 }}
-                    >
-                      Přiřazení zaměstnanci
-                    </Typography>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {detailEvent.employees.map((emp) => (
-                        <span
-                          key={emp.email}
-                          style={{
-                            padding: '3px 10px',
-                            borderRadius: 20,
-                            fontSize: '0.78rem',
-                            background:
-                              emp.email === myEmail ? '#DCFCE7' : '#F1F5F9',
-                            color:
-                              emp.email === myEmail ? '#059669' : '#334155',
-                            border:
-                              emp.email === myEmail
-                                ? '1px solid #86EFAC'
-                                : '1px solid #E2E8F0',
-                            fontWeight: emp.email === myEmail ? 700 : 400,
-                          }}
-                        >
-                          {emp.firstname} {emp.lastname}
-                          {emp.email === myEmail ? ' (vy)' : ''}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Interest expression */}
-                {this.props.interestMode ? (
-                  <div>
-                    <Typography variant='subtitle2' gutterBottom>
-                      {myInterest
-                        ? `Váš zájem: ${levelById(myInterest.level)?.label || myInterest.level}`
-                        : 'Vyjádřit zájem o tuto směnu:'}
-                    </Typography>
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                      {INTEREST_LEVELS.map((opt) => (
-                        <Button
-                          key={opt.id}
-                          variant={
-                            myInterest && myInterest.level === opt.id
-                              ? 'contained'
-                              : 'outlined'
-                          }
-                          onClick={() => this.handleExpressInterest(opt.id)}
-                          style={{
-                            background:
-                              myInterest && myInterest.level === opt.id
-                                ? mix(opt.color, '#FFFFFF', 0.85)
-                                : undefined,
-                            borderColor: mix(opt.color, '#FFFFFF', 0.55),
-                            color: opt.color,
-                            fontWeight:
-                              myInterest && myInterest.level === opt.id
-                                ? 700
-                                : 400,
-                          }}
-                        >
-                          {opt.label}
-                        </Button>
-                      ))}
-                    </div>
-                    {myInterest && (
-                      <Button
-                        size='small'
-                        style={{ marginTop: 8, color: '#94A3B8' }}
-                        onClick={() => this.handleExpressInterest(null)}
-                      >
-                        Odebrat zájem
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    {detailEvent.locked ? (
-                      <Typography variant='body2' color='textSecondary'>
-                        Tato směna je uzamčena.
-                      </Typography>
-                    ) : detailEvent.employees.some(
-                        (e) => e.email === myEmail,
-                      ) ? (
-                      <Button
-                        variant='outlined'
-                        color='secondary'
-                        onClick={() => {
-                          this.addUserToEvent(detailEvent);
-                          this.setState({ isShiftDetailOpen: false });
-                        }}
-                      >
-                        Odhlásit se ze směny
-                      </Button>
-                    ) : detailEvent.employees.length < detailEvent.capacity ? (
-                      <Button
-                        variant='contained'
-                        color='primary'
-                        onClick={() => {
-                          this.addUserToEvent(detailEvent);
-                          this.setState({ isShiftDetailOpen: false });
-                        }}
-                      >
-                        Přihlásit se na směnu
-                      </Button>
-                    ) : (
-                      <Typography variant='body2' color='error'>
-                        Směna je plně obsazena.
-                      </Typography>
-                    )}
-                  </div>
-                )}
-              </DialogContent>
-              <DialogActions>
-                <Button
-                  onClick={() => this.setState({ isShiftDetailOpen: false })}
-                >
-                  Zavřít
-                </Button>
-              </DialogActions>
-            </>
-          </Dialog>
-        )}
+        <ShiftDetailDialog
+          shift={this.state.detailShift}
+          currentUserEmail={this.props.searchEmployee}
+          showCapacity={showCapacity}
+          showAssignees={showAssignees}
+          onInterest={this.handleExpressInterest}
+          onClose={this.closeDetail}
+        />
       </div>
     );
   }
 }
 
 Cal.propTypes = {
-  classes: PropTypes.object.isRequired,
   interestMode: PropTypes.bool,
   showPastShifts: PropTypes.bool,
   employeeShowCapacity: PropTypes.bool,
@@ -1867,6 +864,4 @@ Cal.defaultProps = {
   employeeShowOnlyAvailable: false,
 };
 
-export default withStyles(styles)(
-  withNotify(withStore(shifts, 'shifts')(Cal)),
-);
+export default withNotify(withStore(shifts, 'shifts')(Cal));

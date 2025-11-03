@@ -355,7 +355,7 @@ test('does not mutate its input', () => { /* deep-equal input before/after */ })
 
 ### Task 9: Dialogs as components
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/components/shifts/*.jsx`, `src/components/calendar/Calendar.jsx`
 - **verify:** `pnpm test && pnpm build`. Browser: create (including weekly repeat), edit, lock switch, interests panel, delete confirm, lock warning, employee detail with both interest and sign-up variants: everything is unchanged.
 - **max_attempts:** 2
