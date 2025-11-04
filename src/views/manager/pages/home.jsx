@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import Cal from '../../../components/calendar/Calendar';
+import ManagerCalendar from '../../../components/calendar/ManagerCalendar';
 import FormGroup from '@material-ui/core/FormGroup';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox';
@@ -11,44 +11,41 @@ import { withStyles } from '@material-ui/core/styles';
 import styles from '../../../styles';
 import Autocomplete from '../../../components/autocomplete/Autocomplete';
 import { STATUS } from '../../../constants/colors';
-import { withStore } from '../../../store/react.jsx';
-import { managerSettings } from '../../../store/settings.js';
 import { users } from '../../../store/app.js';
 import { employeeOptions } from '../../../store/users.js';
 
 const FILTERS = [
-  { key: 'freeshifts', label: 'Neobsazené', color: STATUS.empty },
-  { key: 'partialshifts', label: 'Částečně obsazené', color: STATUS.partial },
-  { key: 'fullshifts', label: 'Plně obsazené', color: STATUS.full },
+  { key: 'empty', label: 'Neobsazené', color: STATUS.empty },
+  { key: 'partial', label: 'Částečně obsazené', color: STATUS.partial },
+  { key: 'full', label: 'Plně obsazené', color: STATUS.full },
 ];
 
 const ALL_EMPLOYEES = { value: null, label: 'Všichni zaměstnanci' };
 
 class Home extends React.Component {
   state = {
-    freeshifts: true,
-    partialshifts: true,
-    fullshifts: true,
-    searchEmployee: '',
-    searchEmployeeOption: null,
+    filter: { empty: true, partial: true, full: true },
+    employeeFilter: '',
+    employeeOption: null,
   };
 
   handleChange = (name) => (event) => {
-    this.setState({ [name]: event.target.checked });
+    const { checked } = event.target;
+    this.setState(({ filter }) => ({ filter: { ...filter, [name]: checked } }));
   };
 
-  handleSearchChange = (option) => {
+  handleEmployeeChange = (option) => {
     const email = option && option.value ? option.value.email : '';
     this.setState({
-      searchEmployee: email,
-      searchEmployeeOption: email ? option : null,
+      employeeFilter: email,
+      employeeOption: email ? option : null,
     });
   };
 
   render() {
-    const { classes, settings } = this.props;
-    const { interestMode } = settings;
-    const noneSelected = !FILTERS.some((f) => this.state[f.key]);
+    const { classes } = this.props;
+    const { filter, employeeFilter, employeeOption } = this.state;
+    const noneSelected = !FILTERS.some((f) => filter[f.key]);
 
     return (
       <div className={classes.pageRoot}>
@@ -64,7 +61,7 @@ class Home extends React.Component {
                     key={f.key}
                     control={
                       <Checkbox
-                        checked={this.state[f.key]}
+                        checked={filter[f.key]}
                         onChange={this.handleChange(f.key)}
                       />
                     }
@@ -92,24 +89,17 @@ class Home extends React.Component {
                 Směny zaměstnance
               </Typography>
               <Autocomplete
-                onChange={this.handleSearchChange}
+                onChange={this.handleEmployeeChange}
                 id='manager-employee-search'
                 label='Všichni zaměstnanci'
                 options={[ALL_EMPLOYEES, ...employeeOptions(users.get())]}
-                value={this.state.searchEmployeeOption}
+                value={employeeOption}
               />
             </Grid>
           </Grid>
         </Paper>
 
-        <Cal
-          freeshifts={this.state.freeshifts}
-          partialshifts={this.state.partialshifts}
-          fullshifts={this.state.fullshifts}
-          searchEmployee={this.state.searchEmployee}
-          auth='manager'
-          interestMode={interestMode}
-        />
+        <ManagerCalendar filter={filter} employeeFilter={employeeFilter} />
       </div>
     );
   }
@@ -117,9 +107,6 @@ class Home extends React.Component {
 
 Home.propTypes = {
   classes: PropTypes.object.isRequired,
-  settings: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(
-  withStore(managerSettings, 'settings')(Home),
-);
+export default withStyles(styles)(Home);

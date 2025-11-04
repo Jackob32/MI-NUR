@@ -26,5 +26,8 @@ export function createUsersStore({ storage, seed }) {
       );
     },
     remove: (id) => removeWithRestore(store, id),
+    // Shifts and interests can still name seed people deleted from the store;
+    // stored rows come first so an edited person wins over the seed row.
+    known: () => [...store.get(), ...seed],
   };
 }

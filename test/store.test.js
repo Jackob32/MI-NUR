@@ -322,6 +322,19 @@ test('users: non-array stored values fall back to the seed', () => {
   }
 });
 
+test('users: known lists stored users first, so edits win and deleted seed people still resolve', () => {
+  const store = createUsersStore({
+    storage: memoryStorage(),
+    seed: [user(1, 'A'), user(2, 'B')],
+  });
+  store.upsert(user(1, 'A2'));
+  store.remove(2);
+  const find = (email) => store.known().find((u) => u.email === email);
+  assert.equal(find('1@x.cz').firstname, 'A2');
+  assert.equal(find('2@x.cz').firstname, 'B');
+  assert.equal(find('9@x.cz'), undefined);
+});
+
 test('employeeOptions maps users to select options', () => {
   const user = { id: 1, firstname: 'Jan', lastname: 'Novák' };
   assert.deepEqual(employeeOptions([user]), [{ value: user, label: 'Jan Novák' }]);

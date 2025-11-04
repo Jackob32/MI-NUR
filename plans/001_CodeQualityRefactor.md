@@ -373,7 +373,7 @@ Apply the [Naming](#naming) table inside these files.
 
 ### Task 10: Role calendars and manager actions
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/components/shifts/*.jsx`, `src/components/calendar/*`, `src/views/manager/pages/home.jsx`, `src/views/employee/pages/home.jsx`
 - **verify:** `pnpm test && pnpm build`. The full browser regression from the earlier session:
   - drag across days with no duplicate ids

@@ -95,7 +95,7 @@ const styles = {
         marginTop: 2,
         flexWrap: 'wrap',
     },
-    /* Light tile = my interest only (see Calendar eventStyleGetter) */
+    /* Light tile = my interest only (see shiftTileStyle) */
     tentative: {
         '& $badge': {
             background: 'rgba(15,23,42,0.06)',

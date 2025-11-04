@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import Cal from '../../../components/calendar/Calendar';
+import EmployeeCalendar from '../../../components/calendar/EmployeeCalendar';
 import StatCard from '../../../components/common/StatCard';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
@@ -16,32 +16,30 @@ import { workload } from '../../../domain/shift';
 import { COLORS, STATUS, mix } from '../../../constants/colors';
 import { INTEREST_LEVELS } from '../../../domain/interest';
 
-// Prop names are Calendar's: partialshifts = mine, freeshifts = open, fullshifts = booked
 const FILTERS = [
-  { key: 'partialshifts', label: 'Moje směny', color: STATUS.mine },
-  { key: 'freeshifts', label: 'Volné směny', color: STATUS.open },
-  { key: 'fullshifts', label: 'Obsazené směny', color: STATUS.booked },
-  { key: 'showPast', label: 'Minulé směny', color: COLORS.slate },
+  { key: 'mine', label: 'Moje směny', color: STATUS.mine },
+  { key: 'open', label: 'Volné směny', color: STATUS.open },
+  { key: 'booked', label: 'Obsazené směny', color: STATUS.booked },
+  { key: 'past', label: 'Minulé směny', color: COLORS.slate },
 ];
 
 class Home extends React.Component {
   state = {
-    freeshifts: true,
-    partialshifts: true,
-    fullshifts: false,
-    showPast: false,
+    filter: { mine: true, open: true, booked: false, past: false },
   };
 
   handleChange = (name) => (event) => {
-    this.setState({ [name]: event.target.checked });
+    const { checked } = event.target;
+    this.setState(({ filter }) => ({ filter: { ...filter, [name]: checked } }));
   };
 
   render() {
-    const { classes, settings: mgr } = this.props;
-    const { freeshifts, partialshifts, fullshifts, showPast } = this.state;
-    const noneSelected = ![freeshifts, partialshifts, fullshifts].some(Boolean);
+    const { classes, settings } = this.props;
+    const { filter } = this.state;
+    // past only narrows the other groups, so it cannot stand alone
+    const noneSelected = ![filter.mine, filter.open, filter.booked].some(Boolean);
 
-    const { interestMode } = mgr;
+    const { interestMode } = settings;
 
     const { totalShifts, weekHours, monthHours } = workload(
       this.props.user.email,
@@ -72,7 +70,7 @@ class Home extends React.Component {
                 key={f.key}
                 control={
                   <Checkbox
-                    checked={this.state[f.key]}
+                    checked={filter[f.key]}
                     onChange={this.handleChange(f.key)}
                   />
                 }
@@ -126,17 +124,9 @@ class Home extends React.Component {
           )}
         </Paper>
 
-        <Cal
-          searchEmployee={this.props.user.email}
-          freeshifts={freeshifts}
-          partialshifts={partialshifts}
-          fullshifts={fullshifts}
-          showPastShifts={showPast}
-          auth='employee'
-          interestMode={interestMode}
-          employeeShowCapacity={mgr.employeeShowCapacity !== false}
-          employeeShowAssignees={mgr.employeeShowAssignees !== false}
-          employeeShowOnlyAvailable={mgr.employeeShowOnlyAvailable === true}
+        <EmployeeCalendar
+          filter={filter}
+          currentUserEmail={this.props.user.email}
         />
       </div>
     );
