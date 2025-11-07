@@ -8,7 +8,7 @@ import DialogTitle from '@material-ui/core/DialogTitle';
 import Button from '@material-ui/core/Button';
 import Typography from '@material-ui/core/Typography';
 import Lock from '@material-ui/icons/Lock';
-import { formatDuration } from '../../functions';
+import { formatDuration } from '../../utils/date';
 import { INTEREST_LEVELS, levelById } from '../../domain/interest';
 import { COLORS, mix } from '../../constants/colors';
 

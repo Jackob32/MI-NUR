@@ -1,7 +1,5 @@
-/* ── Design tokens ────────────────────────────────────────────────────────────
-   Single source of truth for colours. theme.jsx builds the MUI theme from
-   these; components import them instead of hardcoding hex values.
-─────────────────────────────────────────────────────────────────────────── */
+// theme.jsx builds the MUI theme from these; components import them instead
+// of hardcoding hex values.
 
 export const COLORS = {
   /* Brand / primary actions */

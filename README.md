@@ -93,7 +93,6 @@ Assigned shifts are always solid green with ✓. In interest mode, a shift you o
 | [React Big Calendar](https://jquense.github.io/react-big-calendar/)   | 0.20    | Interactive calendar       |
 | [React Router](https://v5.reactrouter.com/)                           | v4      | Hash-based routing         |
 | [Moment.js](https://momentjs.com/)                                    | 2.31    | Dates, Czech locale        |
-| [immutability-helper](https://github.com/kolodny/immutability-helper) | 3       | Immutable state updates    |
 | [react-select](https://react-select.com/)                             | v2      | Employee pickers           |
 | [Vite](https://vitejs.dev/)                                           | 7       | Build tool and dev server  |
 

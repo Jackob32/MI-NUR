@@ -1,18 +1,11 @@
-/* eslint-disable react/prop-types, react/jsx-handler-names */
-
 import React from 'react';
 import PropTypes from 'prop-types';
-import classNames from 'classnames';
 import Select from 'react-select';
 import { withStyles } from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
-import NoSsr from '@material-ui/core/NoSsr';
 import TextField from '@material-ui/core/TextField';
 import Paper from '@material-ui/core/Paper';
-import Chip from '@material-ui/core/Chip';
 import MenuItem from '@material-ui/core/MenuItem';
-import CancelIcon from '@material-ui/icons/Cancel';
-import { emphasize } from '@material-ui/core/styles/colorManipulator';
 
 const styles = theme => ({
     root: {
@@ -29,15 +22,6 @@ const styles = theme => ({
         flex: 1,
         alignItems: 'center',
         overflow: 'hidden',
-    },
-    chip: {
-        margin: `${theme.spacing.unit / 2}px ${theme.spacing.unit / 4}px`,
-    },
-    chipFocused: {
-        backgroundColor: emphasize(
-            theme.palette.type === 'light' ? theme.palette.grey[300] : theme.palette.grey[700],
-            0.08,
-        ),
     },
     noOptionsMessage: {
         padding: `${theme.spacing.unit}px ${theme.spacing.unit * 2}px`,
@@ -56,9 +40,6 @@ const styles = theme => ({
         marginTop: theme.spacing.unit,
         left: 0,
         right: 0,
-    },
-    divider: {
-        height: theme.spacing.unit * 2,
     },
 });
 
@@ -136,20 +117,6 @@ function ValueContainer(props) {
     return <div className={props.selectProps.classes.valueContainer}>{props.children}</div>;
 }
 
-function MultiValue(props) {
-    return (
-        <Chip
-            tabIndex={-1}
-            label={props.children}
-            className={classNames(props.selectProps.classes.chip, {
-                [props.selectProps.classes.chipFocused]: props.isFocused,
-            })}
-            onDelete={props.removeProps.onClick}
-            deleteIcon={<CancelIcon {...props.removeProps} />}
-        />
-    );
-}
-
 function Menu(props) {
     return (
         <Paper square className={props.selectProps.classes.paper} {...props.innerProps}>
@@ -161,7 +128,6 @@ function Menu(props) {
 const components = {
     Control,
     Menu,
-    MultiValue,
     NoOptionsMessage,
     Option,
     Placeholder,
@@ -170,17 +136,6 @@ const components = {
 };
 
 class IntegrationReactSelect extends React.Component {
-    state = {
-        single: null,
-        multi: null,
-    };
-
-    handleChange = name => value => {
-        this.setState({
-            [name]: value,
-        });
-    };
-
     render() {
         const { classes, theme } = this.props;
 
@@ -199,22 +154,19 @@ class IntegrationReactSelect extends React.Component {
 
         return (
             <div className={classes.root}>
-                <NoSsr>
-                    <Select
-                        className={classes.formControl}
-                        classes={classes}
-                        styles={selectStyles}
-                        options={this.props.options}
-                        components={components}
-                        value={this.props.value}
-                        onChange={this.props.onChange}
-                        onSubmit={this.props.onSubmit}
-                        inputId={this.props.id}
-                        placeholder={this.props.label || 'Hledat…'}
-                        noOptionsMessage={() => 'Žádné výsledky'}
-                        isClearable
-                    />
-                </NoSsr>
+                <Select
+                    classes={classes}
+                    styles={selectStyles}
+                    options={this.props.options}
+                    components={components}
+                    value={this.props.value}
+                    onChange={this.props.onChange}
+                    onSubmit={this.props.onSubmit}
+                    inputId={this.props.id}
+                    placeholder={this.props.label || 'Hledat…'}
+                    noOptionsMessage={() => 'Žádné výsledky'}
+                    isClearable
+                />
             </div>
         );
     }

@@ -20,7 +20,7 @@ import ShiftColorPicker from './ShiftColorPicker';
 import ShiftStaffSection from './ShiftStaffSection';
 import ShiftInterestsPanel from './ShiftInterestsPanel';
 import { shifts } from '../../store/app.js';
-import { toDatetimeLocal } from '../../functions';
+import { toDatetimeLocal } from '../../utils/date';
 import { doubleBooked, parseCapacity } from '../../domain/shift';
 import { COLORS } from '../../constants/colors';
 

@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
 import Lock from "@material-ui/icons/Lock";
 import CheckCircle from "@material-ui/icons/CheckCircle";
-import { formatDuration } from "../../functions";
+import { formatDuration } from "../../utils/date";
 import { levelById } from "../../domain/interest";
 import { mix } from "../../constants/colors";
 
@@ -137,7 +137,6 @@ function Event({ classes, event }) {
     };
     const hasInterests = Object.values(counts).some(n => n > 0);
 
-    /* Dot shows when someone positively interested isn't assigned yet */
     const hasUnassignedPositive = interests.some(
         i => (i.level === 'want' || i.level === 'can') &&
              !event.employees.some(e => e.email === i.email)

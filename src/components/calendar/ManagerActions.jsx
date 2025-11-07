@@ -12,21 +12,19 @@ import { useNotify } from '../notify/Notify';
 import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
 import { managerSettings } from '../../store/settings.js';
-import { exportShiftsToCSV } from '../../functions';
+import { exportShiftsToCSV } from '../../utils/csv';
 import { fillState, shiftByWeeks } from '../../domain/shift';
 import { autoAssign } from '../../domain/assign';
+import { plural } from '../../domain/czech';
 import { COLORS, STATUS } from '../../constants/colors';
 import { useKeyDown } from './useKeyDown';
 
-// Czech plurals: 1 směna, 2–4 směny, 0 / 5+ směn
-const shiftsWord = (n) =>
-  n === 1 ? 'směna' : n >= 2 && n <= 4 ? 'směny' : 'směn';
-const understaffedPhrase = (n) =>
-  n === 1
-    ? 'směna je obsazena'
-    : n >= 2 && n <= 4
-      ? 'směny jsou obsazeny'
-      : 'směn je obsazeno';
+const SHIFT_FORMS = { one: 'směna', few: 'směny', other: 'směn' };
+const UNDERSTAFFED_FORMS = {
+  one: 'směna je obsazena',
+  few: 'směny jsou obsazeny',
+  other: 'směn je obsazeno',
+};
 
 const visibleRange = (date, view) => {
   const unit = { day: 'day', week: 'isoWeek', month: 'month' }[view];
@@ -89,7 +87,7 @@ const ManagerActions = ({ date, view }) => {
     }));
     shifts.add(copies);
     notify.success(
-      `Na příští týden zkopírováno: ${copies.length} ${shiftsWord(copies.length)}`,
+      `Na příští týden zkopírováno: ${copies.length} ${plural(copies.length, SHIFT_FORMS)}`,
     );
   };
 
@@ -104,7 +102,7 @@ const ManagerActions = ({ date, view }) => {
 
   const lockVisible = () => {
     const count = setLockInRange(true);
-    notify.success(`Uzamčeno: ${count} ${shiftsWord(count)}`);
+    notify.success(`Uzamčeno: ${count} ${plural(count, SHIFT_FORMS)}`);
   };
 
   const requestLock = () => {
@@ -130,7 +128,7 @@ const ManagerActions = ({ date, view }) => {
 
   const unlockVisible = () => {
     const count = setLockInRange(false);
-    notify.success(`Odemčeno: ${count} ${shiftsWord(count)}`);
+    notify.success(`Odemčeno: ${count} ${plural(count, SHIFT_FORMS)}`);
   };
 
   const states = allShifts.map(fillState);
@@ -231,7 +229,7 @@ const ManagerActions = ({ date, view }) => {
         onCancel={() => setLockWarningOpen(false)}
       >
         <strong>{understaffedToLock}</strong>{' '}
-        {understaffedPhrase(understaffedToLock)} méně než z 50 %. Přesto
+        {plural(understaffedToLock, UNDERSTAFFED_FORMS)} méně než z 50 %. Přesto
         uzamknout?
       </ConfirmDialog>
     </div>

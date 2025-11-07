@@ -36,8 +36,6 @@ const styles = (theme) => ({
   },
 });
 
-// Subcomponents extracted into separate files: TablePaginationActions, UserRow, RoleBadge, HoursBar
-
 class Usertable extends React.Component {
   state = { page: 0, rowsPerPage: this.props.initialRowsPerPage || 5 };
 

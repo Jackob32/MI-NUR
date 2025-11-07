@@ -1,6 +1,3 @@
-/* ── CSV export utilities ────────────────────────────────────────────────── */
-
-/** Triggers a CSV download of the given shifts/events array. */
 export function exportShiftsToCSV(events) {
     const headers = ['ID', 'Název', 'Začátek', 'Konec', 'Kapacita', 'Obsazeno', 'Uzamčeno', 'Poznámka'];
     const rows = events.map(e => [

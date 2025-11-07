@@ -1,4 +1,4 @@
-/* ── Who is signed in (demo only: an email in localStorage, no auth) ─────── */
+// Demo only: the signed-in user is an email in localStorage, no auth
 const SESSION_KEY = 'shifts_session_v1';
 
 export function getSessionEmail() {

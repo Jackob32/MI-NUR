@@ -2,10 +2,6 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { COLORS } from '../../constants/colors';
 
-/**
- * Small metric card showing a coloured value and a muted label beneath it.
- * Used in the employee home page and user manager for workload stats.
- */
 function StatCard({ label, value, color, minWidth }) {
     return (
         <div style={{

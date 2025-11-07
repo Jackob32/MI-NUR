@@ -1,4 +1,3 @@
-import React from 'react';
 import { users } from './store/app.js';
 import { getSessionEmail } from './session';
 
@@ -27,11 +26,10 @@ const EmployeeData = {
   switch: '/manager',
 };
 
-/* ── Demo sign-in: every stored user can log in; Jan is the built-in manager ── */
+// Demo sign-in: every stored user can log in; Jan is the built-in manager
 const sameEmail = (a, b) =>
   !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** The user record for an email, or null. Jan (manager) is not in the user list. */
 function findUser(email) {
   if (sameEmail(email, ManagerData.login.email)) {
     return { ...ManagerData.login, type: 'manager' };
@@ -39,17 +37,14 @@ function findUser(email) {
   return users.get().find((u) => sameEmail(u.email, email)) || null;
 }
 
-/** Route a signed-in user lands on. */
 const homeFor = (user) => (user.type === 'manager' ? '/manager' : '/employee');
 
-/** Signed-in user of the given role, falling back to the demo default. */
 function currentUser(role) {
   const user = findUser(getSessionEmail());
   if (user && (user.type === 'manager') === (role === 'manager')) return user;
   return role === 'manager' ? ManagerData.login : EmployeeData.login;
 }
 
-/** Employees a tester can switch between. */
 const employeeUsers = () => users.get().filter((u) => u.type !== 'manager');
 
 export {

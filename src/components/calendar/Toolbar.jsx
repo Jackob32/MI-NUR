@@ -1,5 +1,4 @@
 import React from "react";
-// the moment library for getting correct time and date
 import moment from "moment";
 import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
@@ -8,11 +7,8 @@ import Button from '@material-ui/core/Button';
 import ArrowForwardIos from '@material-ui/icons/ArrowForwardIosSharp';
 import ArrowBackIos from '@material-ui/icons/ArrowBackIosSharp';
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   This toolbar renders INSIDE .rbc-calendar which is styled as the unified
-   white card in Cal.css. So no shadow / border / background here — just a
-   clean header row.
-───────────────────────────────────────────────────────────────────────────── */
+// Renders inside .rbc-calendar, which Cal.css styles as the card; this is
+// only its header row, so no shadow or outer border.
 const styles = theme => ({
     root: {
         display: 'flex',

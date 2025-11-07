@@ -403,7 +403,7 @@ Apply the [Naming](#naming) table inside these files.
 
 ### Task 11: Dead code, comments, plurals
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/**`
 - **verify:** `pnpm test && pnpm build`. `grep -rnE "/\* ──|\(#[0-9]+\)" src` prints nothing.
 - **max_attempts:** 2

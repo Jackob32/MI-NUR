@@ -29,7 +29,7 @@ import { withNotify } from '../../../components/notify/Notify';
 class Usermanager extends React.Component {
   constructor(props) {
     super(props);
-    /* ── Scheduled hours this week, comparable with the weekly contract ── */
+    // this week only, so it compares with the weekly contract
     const weekHours = scheduledHours(shifts.get(), isoWeekRange());
 
     this.state = {
@@ -62,7 +62,6 @@ class Usermanager extends React.Component {
     this.handleClose();
   };
 
-  /* ── Confirm delete (#10) ─────────────────────────────────────────────── */
   handleDelete = (id) => {
     this.setState({ isConfirmDeleteOpen: true, pendingDeleteId: id });
   };
@@ -112,7 +111,6 @@ class Usermanager extends React.Component {
     const { edituser, search, scheduledHours } = this.state;
     const isNew = this.props.users.findIndex((r) => r.id === edituser.id) < 0;
 
-    /* ── User search (#12) ────────────────────────────────────────────── */
     const filteredRows = search
       ? this.props.users.filter((r) =>
           (r.firstname + ' ' + r.lastname + ' ' + r.email)
@@ -121,7 +119,6 @@ class Usermanager extends React.Component {
         )
       : this.props.users;
 
-    /* ── Work hours stats (#13) ───────────────────────────────────────── */
     const totalContracted = this.props.users.reduce(
       (s, r) => s + (Number(r.worktime) || 0),
       0,
@@ -133,7 +130,6 @@ class Usermanager extends React.Component {
 
     return (
       <div className={classes.pageRoot}>
-        {/* ── Work hours summary (#13) ──────────────────────────────── */}
         <div
           style={{
             display: 'flex',
@@ -176,7 +172,6 @@ class Usermanager extends React.Component {
             Správa zaměstnanců
           </Typography>
 
-          {/* ── Search (#12) ─────────────────────────────────────── */}
           <TextField
             placeholder='Hledat jméno nebo email…'
             value={search}
@@ -212,7 +207,6 @@ class Usermanager extends React.Component {
           onEdit={this.handleEdit}
         />
 
-        {/* ── Edit / create dialog ──────────────────────────────────── */}
         <Dialog
           open={this.state.isEditModalOpen}
           onClose={this.handleClose}
@@ -304,7 +298,6 @@ class Usermanager extends React.Component {
           </DialogActions>
         </Dialog>
 
-        {/* ── Confirm delete ───────────────────────────────────────── */}
         <Dialog
           open={this.state.isConfirmDeleteOpen}
           onClose={() => this.setState({ isConfirmDeleteOpen: false })}

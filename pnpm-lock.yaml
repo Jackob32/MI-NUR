@@ -24,9 +24,6 @@ importers:
       history:
         specifier: 4.10.1
         version: 4.10.1
-      immutability-helper:
-        specifier: ^3.1.1
-        version: 3.1.1
       moment:
         specifier: ^2.31.0
         version: 2.31.0
@@ -740,9 +737,6 @@ packages:
   iconv-lite@0.6.3:
     resolution: {integrity: sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==}
     engines: {node: '>=0.10.0'}
-
-  immutability-helper@3.1.1:
-    resolution: {integrity: sha512-Q0QaXjPjwIju/28TsugCHNEASwoCcJSyJV3uO1sOIQGI0jKgm9f41Lvz0DZj3n46cNCyAZTsEYoY4C2bVRUzyQ==}
 
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
@@ -1903,8 +1897,6 @@ snapshots:
     dependencies:
       safer-buffer: 2.1.2
     optional: true
-
-  immutability-helper@3.1.1: {}
 
   import-fresh@3.3.1:
     dependencies:
