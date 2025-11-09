@@ -24,6 +24,7 @@ import {
   employeeUsers,
 } from '../data';
 import { setSessionEmail } from '../session';
+import { COLORS, alpha } from '../constants/colors';
 
 const styles = (theme) => ({
   card: {
@@ -31,8 +32,8 @@ const styles = (theme) => ({
     borderRadius: 20,
     maxWidth: 420,
     width: '100%',
-    boxShadow: '0 32px 64px rgba(0,0,0,0.30), 0 0 0 1px rgba(255,255,255,0.06)',
-    background: '#ffffff',
+    boxShadow: `0 32px 64px rgba(0,0,0,0.30), 0 0 0 1px ${alpha(COLORS.onColor, 0.06)}`,
+    background: COLORS.surface,
     position: 'relative',
   },
   header: {
@@ -46,24 +47,24 @@ const styles = (theme) => ({
     width: 64,
     height: 64,
     borderRadius: 16,
-    background: '#1A73E8',
+    background: COLORS.blue,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: theme.spacing.unit * 2.5,
-    boxShadow: '0 2px 8px rgba(26,115,232,0.30)',
+    boxShadow: `0 2px 8px ${alpha(COLORS.blue, 0.3)}`,
   },
-  appIcon: { fontSize: '32px', color: '#fff' },
+  appIcon: { fontSize: '32px', color: COLORS.onColor },
   appTitle: {
     fontWeight: 800,
-    color: '#0F172A',
+    color: COLORS.ink1,
     marginBottom: theme.spacing.unit * 0.75,
     letterSpacing: '-0.025em',
     fontSize: '1.65rem',
     lineHeight: 1.15,
   },
   appSubtitle: {
-    color: '#94A3B8',
+    color: COLORS.slate,
     fontSize: '0.875rem',
     fontWeight: 400,
   },
@@ -72,7 +73,7 @@ const styles = (theme) => ({
     marginBottom: theme.spacing.unit,
     fontSize: '0.75rem',
     fontWeight: 600,
-    color: '#64748B',
+    color: COLORS.ink3,
     textAlign: 'center',
   },
   demoSection: {
@@ -93,23 +94,23 @@ const styles = (theme) => ({
   },
   employeePicker: {
     marginBottom: theme.spacing.unit * 3,
-    '& select': { fontSize: '0.85rem', color: '#475569' },
+    '& select': { fontSize: '0.85rem', color: COLORS.ink2 },
   },
   demoIcon: {
     fontSize: '18px',
     marginRight: theme.spacing.unit,
   },
   demoBtnManager: {
-    borderColor: '#1A73E8',
-    color: '#1A73E8',
-    background: 'rgba(26,115,232,0.04)',
-    '&:hover': { background: 'rgba(26,115,232,0.10)', borderColor: '#1557B0' },
+    borderColor: COLORS.blue,
+    color: COLORS.blue,
+    background: alpha(COLORS.blue, 0.04),
+    '&:hover': { background: alpha(COLORS.blue, 0.1), borderColor: COLORS.blueDk },
   },
   demoBtnEmployee: {
-    borderColor: '#059669',
-    color: '#059669',
-    background: 'rgba(5,150,105,0.04)',
-    '&:hover': { background: 'rgba(5,150,105,0.10)', borderColor: '#047857' },
+    borderColor: COLORS.green,
+    color: COLORS.green,
+    background: alpha(COLORS.green, 0.04),
+    '&:hover': { background: alpha(COLORS.green, 0.1), borderColor: COLORS.greenDk },
   },
   divider: {
     display: 'flex',
@@ -119,11 +120,11 @@ const styles = (theme) => ({
     '& hr': {
       flex: 1,
       border: 'none',
-      borderTop: '1px solid #E2E8F0',
+      borderTop: `1px solid ${COLORS.border}`,
     },
     '& span': {
       fontSize: '0.75rem',
-      color: '#94A3B8',
+      color: COLORS.slate,
       fontWeight: 500,
       whiteSpace: 'nowrap',
     },
@@ -134,16 +135,16 @@ const styles = (theme) => ({
     padding: `${theme.spacing.unit * 1.5}px`,
     fontSize: '0.95rem',
     fontWeight: 700,
-    background: '#1A73E8',
+    background: COLORS.blue,
     boxShadow: 'none',
     '&:hover': {
-      background: '#1557B0',
+      background: COLORS.blueDk,
       boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
     },
     '&$disabled': {
-      background: '#F1F5F9',
+      background: COLORS.bg,
       boxShadow: 'none',
-      color: '#64748B',
+      color: COLORS.ink3,
     },
   },
   disabled: {},
@@ -151,16 +152,16 @@ const styles = (theme) => ({
     marginTop: theme.spacing.unit * 1.5,
     fontSize: '0.8rem',
     fontWeight: 500,
-    color: '#DC2626',
+    color: COLORS.red,
     padding: `${theme.spacing.unit}px ${theme.spacing.unit * 1.5}px`,
-    background: 'rgba(220,38,38,0.06)',
+    background: alpha(COLORS.red, 0.06),
     borderRadius: 8,
-    borderLeft: '3px solid #DC2626',
+    borderLeft: `3px solid ${COLORS.red}`,
   },
   demoNote: {
     display: 'block',
     textAlign: 'center',
-    color: '#94A3B8',
+    color: COLORS.slate,
     fontSize: '0.75rem',
   },
 });

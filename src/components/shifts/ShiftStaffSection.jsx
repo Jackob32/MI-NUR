@@ -2,13 +2,26 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
+import { withStyles } from '@material-ui/core/styles';
 import Usertable from '../usertable/Usertable';
 import Autocomplete from '../autocomplete/Autocomplete';
 import { useNotify } from '../notify/Notify';
 import { users } from '../../store/app.js';
 import { employeeOptions } from '../../store/users.js';
 
-const ShiftStaffSection = ({ draft, setDraft }) => {
+const styles = {
+  addRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '8px',
+    marginTop: 12,
+  },
+  search: { flex: 1 },
+  addButton: { flexShrink: 0, marginTop: 6 },
+  staff: { marginTop: 8 },
+};
+
+const ShiftStaffSection = ({ classes, draft, setDraft }) => {
   const notify = useNotify();
   const [pendingEmployee, setPendingEmployee] = useState(null);
 
@@ -39,15 +52,8 @@ const ShiftStaffSection = ({ draft, setDraft }) => {
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 8,
-          marginTop: 12,
-        }}
-      >
-        <div style={{ flex: 1 }}>
+      <div className={classes.addRow}>
+        <div className={classes.search}>
           <Autocomplete
             value={pendingEmployee}
             onChange={setPendingEmployee}
@@ -63,13 +69,13 @@ const ShiftStaffSection = ({ draft, setDraft }) => {
           variant='contained'
           color='primary'
           onClick={add}
-          style={{ flexShrink: 0, marginTop: 6 }}
+          className={classes.addButton}
         >
           Přidat
         </Button>
       </div>
 
-      <Grid container spacing={8} style={{ marginTop: 8 }}>
+      <Grid container spacing={8} className={classes.staff}>
         <Grid item xs={12}>
           <Usertable
             data={draft.employees || []}
@@ -84,8 +90,9 @@ const ShiftStaffSection = ({ draft, setDraft }) => {
 };
 
 ShiftStaffSection.propTypes = {
+  classes: PropTypes.object.isRequired,
   draft: PropTypes.shape({ employees: PropTypes.array.isRequired }).isRequired,
   setDraft: PropTypes.func.isRequired,
 };
 
-export default ShiftStaffSection;
+export default withStyles(styles)(ShiftStaffSection);

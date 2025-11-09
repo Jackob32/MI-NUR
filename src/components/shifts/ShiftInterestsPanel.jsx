@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
+import { withStyles } from '@material-ui/core/styles';
 import { useNotify } from '../notify/Notify';
 import { shifts, users } from '../../store/app.js';
 import { doubleBooked } from '../../domain/shift';
@@ -8,61 +9,90 @@ import { autoAssign } from '../../domain/assign';
 import { levelById, isEligible, byPreference } from '../../domain/interest';
 import { COLORS } from '../../constants/colors';
 
-const rowStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 10,
-  padding: '7px 10px',
-  borderRadius: 8,
-  background: COLORS.subtle,
-  border: `1px solid ${COLORS.border}`,
-  fontFamily: 'inherit',
+const styles = {
+  root: { marginTop: 20 },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  title: {
+    fontFamily: 'inherit',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    color: COLORS.ink2,
+  },
+  headerActions: { display: 'flex', gap: '4px' },
+  clearButton: { color: COLORS.ink3 },
+  empty: {
+    padding: '10px 14px',
+    borderRadius: 8,
+    background: COLORS.subtle,
+    border: `1px solid ${COLORS.border}`,
+  },
+  emptyText: {
+    fontFamily: 'inherit',
+    fontSize: '0.82rem',
+    color: COLORS.ink3,
+  },
+  list: { display: 'flex', flexDirection: 'column', gap: '4px' },
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    padding: '7px 10px',
+    borderRadius: 8,
+    background: COLORS.subtle,
+    border: `1px solid ${COLORS.border}`,
+    fontFamily: 'inherit',
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: '50%',
+    flexShrink: 0,
+  },
+  name: {
+    flex: 1,
+    fontSize: '0.83rem',
+    fontWeight: 500,
+    color: COLORS.ink1,
+    fontFamily: 'inherit',
+  },
+  level: {
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    fontFamily: 'inherit',
+  },
+  assigned: {
+    fontSize: '0.72rem',
+    color: COLORS.green,
+    fontWeight: 600,
+    fontFamily: 'inherit',
+  },
+  assignButton: {
+    minWidth: 'auto',
+    padding: '2px 8px',
+    fontSize: '0.72rem',
+    height: 26,
+  },
 };
 
-const InterestRow = ({ interest, isAssigned, onAssign }) => {
+const InterestRow = ({ classes, interest, isAssigned, onAssign }) => {
   const level = levelById(interest.level);
   const color = level?.color || COLORS.ink3;
   return (
-    <div style={rowStyle}>
-      <span
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: '50%',
-          flexShrink: 0,
-          background: color,
-        }}
-      />
-      <span
-        style={{
-          flex: 1,
-          fontSize: '0.83rem',
-          fontWeight: 500,
-          color: COLORS.ink1,
-          fontFamily: 'inherit',
-        }}
-      >
+    <div className={classes.row}>
+      <span className={classes.dot} style={{ background: color }} />
+      <span className={classes.name}>
         {interest.firstname} {interest.lastname}
       </span>
-      <span
-        style={{
-          fontSize: '0.75rem',
-          fontWeight: 600,
-          fontFamily: 'inherit',
-          color,
-        }}
-      >
+      <span className={classes.level} style={{ color }}>
         {level?.label || interest.level}
       </span>
       {isAssigned ? (
-        <span
-          style={{
-            fontSize: '0.72rem',
-            color: COLORS.green,
-            fontWeight: 600,
-            fontFamily: 'inherit',
-          }}
-        >
+        <span className={classes.assigned}>
           ✓ Přiřazen
         </span>
       ) : isEligible(interest.level) ? (
@@ -70,12 +100,7 @@ const InterestRow = ({ interest, isAssigned, onAssign }) => {
           size='small'
           variant='outlined'
           color='primary'
-          style={{
-            minWidth: 'auto',
-            padding: '2px 8px',
-            fontSize: '0.72rem',
-            height: 26,
-          }}
+          className={classes.assignButton}
           onClick={onAssign}
         >
           Přiřadit
@@ -86,12 +111,13 @@ const InterestRow = ({ interest, isAssigned, onAssign }) => {
 };
 
 InterestRow.propTypes = {
+  classes: PropTypes.object.isRequired,
   interest: PropTypes.object.isRequired,
   isAssigned: PropTypes.bool.isRequired,
   onAssign: PropTypes.func.isRequired,
 };
 
-const ShiftInterestsPanel = ({ draft, setDraft }) => {
+const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
   const notify = useNotify();
   const interests = draft.interests || [];
   const isAssigned = (email) => draft.employees.some((e) => e.email === email);
@@ -149,27 +175,13 @@ const ShiftInterestsPanel = ({ draft, setDraft }) => {
   };
 
   return (
-    <div style={{ marginTop: 20 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 8,
-        }}
-      >
-        <span
-          style={{
-            fontFamily: 'inherit',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            color: COLORS.ink2,
-          }}
-        >
+    <div className={classes.root}>
+      <div className={classes.header}>
+        <span className={classes.title}>
           Vyjádřené zájmy ({interests.length})
         </span>
         {interests.length > 0 && (
-          <div style={{ display: 'flex', gap: 4 }}>
+          <div className={classes.headerActions}>
             <Button
               size='small'
               color='primary'
@@ -187,7 +199,7 @@ const ShiftInterestsPanel = ({ draft, setDraft }) => {
             <Button
               size='small'
               onClick={clearInterests}
-              style={{ color: COLORS.ink3 }}
+              className={classes.clearButton}
             >
               Vymazat vše
             </Button>
@@ -196,29 +208,17 @@ const ShiftInterestsPanel = ({ draft, setDraft }) => {
       </div>
 
       {interests.length === 0 ? (
-        <div
-          style={{
-            padding: '10px 14px',
-            borderRadius: 8,
-            background: COLORS.subtle,
-            border: `1px solid ${COLORS.border}`,
-          }}
-        >
-          <span
-            style={{
-              fontFamily: 'inherit',
-              fontSize: '0.82rem',
-              color: COLORS.ink3,
-            }}
-          >
+        <div className={classes.empty}>
+          <span className={classes.emptyText}>
             Žádné vyjádřené zájmy pro tuto směnu.
           </span>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className={classes.list}>
           {[...interests].sort(byPreference).map((i) => (
             <InterestRow
               key={i.email}
+              classes={classes}
               interest={i}
               isAssigned={isAssigned(i.email)}
               onAssign={() => assign(i.email)}
@@ -231,6 +231,7 @@ const ShiftInterestsPanel = ({ draft, setDraft }) => {
 };
 
 ShiftInterestsPanel.propTypes = {
+  classes: PropTypes.object.isRequired,
   draft: PropTypes.shape({
     employees: PropTypes.array.isRequired,
     interests: PropTypes.array,
@@ -238,4 +239,4 @@ ShiftInterestsPanel.propTypes = {
   setDraft: PropTypes.func.isRequired,
 };
 
-export default ShiftInterestsPanel;
+export default withStyles(styles)(ShiftInterestsPanel);

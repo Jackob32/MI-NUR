@@ -14,25 +14,26 @@ import TablePaginationActions from './TablePaginationActions';
 import TableHead from '@material-ui/core/TableHead';
 
 import UserRow from './UserRow';
+import { COLORS, alpha } from '../../constants/colors';
 
 const styles = (theme) => ({
   root: { width: '100%', marginTop: theme.spacing.unit * 2 },
   table: { minWidth: 500 },
   tableWrapper: { overflowX: 'auto' },
   headerCell: {
-    backgroundColor: '#F8FAFC',
-    color: '#475569',
+    backgroundColor: COLORS.subtle,
+    color: COLORS.ink2,
     fontWeight: 600,
     fontSize: '0.75rem',
     letterSpacing: '0.02em',
     textTransform: 'none',
     whiteSpace: 'nowrap',
-    borderBottom: '1px solid #E2E8F0',
+    borderBottom: `1px solid ${COLORS.border}`,
   },
   actionCell: { whiteSpace: 'nowrap', paddingRight: theme.spacing.unit },
   deleteButton: {
     color: theme.palette.error.main,
-    '&:hover': { backgroundColor: 'rgba(244,67,54,0.08)' },
+    '&:hover': { backgroundColor: alpha(COLORS.deleteHover, 0.08) },
   },
 });
 

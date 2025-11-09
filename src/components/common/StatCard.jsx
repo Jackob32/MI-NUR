@@ -1,19 +1,25 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { withStyles } from '@material-ui/core/styles';
 import { COLORS } from '../../constants/colors';
 
-function StatCard({ label, value, color, minWidth }) {
+const styles = {
+    root: {
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        padding: '6px 18px', borderRadius: 8,
+        background: COLORS.surface, border: `1px solid ${COLORS.border}`,
+    },
+    value: { fontSize: '1.2rem', fontWeight: 700, lineHeight: 1.2 },
+    label: { fontSize: '0.65rem', color: COLORS.ink3, fontWeight: 500, marginTop: 2 },
+};
+
+function StatCard({ classes, label, value, color, minWidth }) {
     return (
-        <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            padding: '6px 18px', borderRadius: 8,
-            background: COLORS.surface, border: `1px solid ${COLORS.border}`,
-            minWidth: minWidth || 110,
-        }}>
-            <span style={{ fontSize: '1.2rem', fontWeight: 700, color, lineHeight: 1.2 }}>
+        <div className={classes.root} style={{ minWidth: minWidth || 110 }}>
+            <span className={classes.value} style={{ color }}>
                 {value}
             </span>
-            <span style={{ fontSize: '0.65rem', color: COLORS.ink3, fontWeight: 500, marginTop: 2 }}>
+            <span className={classes.label}>
                 {label}
             </span>
         </div>
@@ -21,6 +27,7 @@ function StatCard({ label, value, color, minWidth }) {
 }
 
 StatCard.propTypes = {
+    classes:  PropTypes.object.isRequired,
     label:    PropTypes.string.isRequired,
     value:    PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
     color:    PropTypes.string,
@@ -32,4 +39,4 @@ StatCard.defaultProps = {
     minWidth: 110,
 };
 
-export default StatCard;
+export default withStyles(styles)(StatCard);

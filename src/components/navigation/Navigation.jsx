@@ -16,6 +16,7 @@ import Menu from '@material-ui/core/Menu';
 import MenuItem from '@material-ui/core/MenuItem';
 import ListSubheader from '@material-ui/core/ListSubheader';
 import { Link, withRouter } from 'react-router-dom';
+import { COLORS, alpha } from '../../constants/colors';
 
 const styles = (theme) => ({
   appBar: {
@@ -41,8 +42,8 @@ const styles = (theme) => ({
     width: 30,
     height: 30,
     borderRadius: 8,
-    background: 'rgba(255,255,255,0.14)',
-    border: '1px solid rgba(255,255,255,0.18)',
+    background: alpha(COLORS.onColor, 0.14),
+    border: `1px solid ${alpha(COLORS.onColor, 0.18)}`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -51,7 +52,7 @@ const styles = (theme) => ({
   },
   brandIcon: {
     fontSize: 17,
-    color: '#fff',
+    color: COLORS.onColor,
   },
   brandName: {
     fontWeight: 800,
@@ -86,9 +87,9 @@ const styles = (theme) => ({
     height: 34,
     fontSize: '0.75rem',
     fontWeight: 800,
-    background: 'linear-gradient(135deg, #34D399 0%, #059669 100%)',
-    color: '#fff',
-    boxShadow: '0 0 0 2px rgba(255,255,255,0.2)',
+    background: `linear-gradient(135deg, ${COLORS.greenLt} 0%, ${COLORS.green} 100%)`,
+    color: COLORS.onColor,
+    boxShadow: `0 0 0 2px ${alpha(COLORS.onColor, 0.2)}`,
     flexShrink: 0,
   },
   userName: {
@@ -103,7 +104,7 @@ const styles = (theme) => ({
   sep: {
     width: 1,
     height: 18,
-    background: 'rgba(255,255,255,0.2)',
+    background: alpha(COLORS.onColor, 0.2),
     [theme.breakpoints.down('sm')]: { display: 'none' },
   },
   logoutButton: {
@@ -115,7 +116,7 @@ const styles = (theme) => ({
     textTransform: 'uppercase',
     opacity: 0.75,
     borderRadius: 6,
-    '&:hover': { opacity: 1, background: 'rgba(255,255,255,0.1)' },
+    '&:hover': { opacity: 1, background: alpha(COLORS.onColor, 0.1) },
     [theme.breakpoints.down('xs')]: {
       padding: theme.spacing.unit * 0.5,
       minWidth: 0,

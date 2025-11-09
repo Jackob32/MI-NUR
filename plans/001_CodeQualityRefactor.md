@@ -429,7 +429,7 @@ Apply the [Naming](#naming) table inside these files.
 
 ### Task 12: Styles from tokens only
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/**`
 - **verify:** `pnpm test && pnpm build`. `grep -rnoE "#[0-9A-Fa-f]{6}" src --include=*.jsx` prints nothing (hex values live only in `src/constants/*.js` and `theme.jsx`), and `grep -c "style={{" ` gives ≤ 5 per file. Browser: screenshots of login, manager, employee, settings and user management match the current look.
 - **max_attempts:** 2

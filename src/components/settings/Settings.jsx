@@ -3,17 +3,23 @@ import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
 import TextField from '@material-ui/core/TextField';
-import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
-import Divider from '@material-ui/core/Divider';
 import FormControl from '@material-ui/core/FormControl';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import Switch from '@material-ui/core/Switch';
 import { withStyles } from '@material-ui/core/styles';
 import styles from '../../styles';
 import NotificationSettings from '../../views/employee/pages/settings';
+import SettingsSection from './SettingsSection';
+import InterestModeSection from './InterestModeSection';
+import EmployeeVisibilitySection from './EmployeeVisibilitySection';
 import { managerSettings } from '../../store/settings.js';
 import { withStore } from '../../store/react.jsx';
+
+const settingsStyles = (theme) => ({
+  ...styles(theme),
+  profileForm: { maxWidth: 480 },
+  profileActions: { marginTop: 8 },
+  savedNote: { display: 'inline', marginLeft: 12 },
+});
 
 class Settings extends React.Component {
   constructor(props) {
@@ -48,232 +54,33 @@ class Settings extends React.Component {
     return (
       <div className={classes.pageRoot}>
         {this.props.auth === 'employee' && (
-          <Paper
-            style={{ padding: '16px 24px', marginBottom: 24 }}
-            elevation={1}
-          >
-            <Typography variant='h6' gutterBottom>
-              Nastavení notifikací
-            </Typography>
-            <Divider style={{ marginBottom: 16 }} />
+          <SettingsSection title='Nastavení notifikací'>
             <NotificationSettings />
-          </Paper>
+          </SettingsSection>
         )}
 
         {this.props.auth === 'manager' && (
-          <Paper
-            style={{ padding: '16px 24px', marginBottom: 24 }}
-            elevation={1}
-          >
-            <Typography variant='h6' gutterBottom>
-              Režim přiřazování směn
-            </Typography>
-            <Divider style={{ marginBottom: 16 }} />
-
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={settings.interestMode}
-                  onChange={this.handleManagerToggle('interestMode')}
-                  color='primary'
-                />
-              }
-              label={
-                <span>
-                  <strong>Režim zájmu</strong>
-                  {
-                    ' — zaměstnanci vyjadřují zájem, vedoucí (nebo systém) přiřazuje'
-                  }
-                </span>
-              }
-            />
-            <Typography
-              variant='caption'
-              color='textSecondary'
-              style={{ display: 'block', marginTop: 8, maxWidth: 520 }}
-            >
-              Pokud je zapnuto, zaměstnanci se nemohou ke směně přihlásit přímo.
-              Místo toho vyjadřují zájem pomocí 5 úrovní:{' '}
-              <strong>Chci tuto směnu</strong>, <strong>Mohu vzít</strong>,{' '}
-              <strong>Jsem k dispozici</strong>, <strong>Raději ne</strong> nebo{' '}
-              <strong>Nemohu</strong>. Vedoucí pak může přiřadit zaměstnance
-              ručně nebo pomocí automatického přiřazení (automatika přiřazuje
-              pouze první tři úrovně).
-            </Typography>
-
-            <div style={{ marginTop: 24 }}>
-              <Typography
-                variant='subtitle2'
-                color='textSecondary'
-                gutterBottom
-              >
-                Algoritmy automatického přiřazení
-              </Typography>
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                  maxWidth: 520,
-                }}
-              >
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    background: '#F3E8FF',
-                    border: '1px solid #C4B5FD',
-                  }}
-                >
-                  <Typography
-                    variant='body2'
-                    style={{ fontWeight: 700, color: '#7C3AED' }}
-                  >
-                    MRV – Nejdříve nejtěžší ★ Doporučeno
-                  </Typography>
-                  <Typography variant='caption' color='textSecondary'>
-                    Analyzuje všechny směny najednou. Nejdříve obsadí směny,
-                    které mají nejméně dostupných zaměstnanců vzhledem k jejich
-                    kapacitě (nejmenší „prostor pro chybu"). Zabraňuje situaci,
-                    kdy snadné směny „ukradnou" zaměstnance těžkým. Zároveň
-                    vyvažuje hodiny napříč zaměstnanci.
-                  </Typography>
-                </div>
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    background: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
-                  }}
-                >
-                  <Typography variant='body2' style={{ fontWeight: 700 }}>
-                    Greedy
-                  </Typography>
-                  <Typography variant='caption' color='textSecondary'>
-                    Pořadí: Chci → Mohu vzít → Jsem k dispozici. Ignoruje
-                    „Raději ne" a „Nemohu". Vyplňuje směny v chronologickém
-                    pořadí bez ohledu na obtížnost obsazení.
-                  </Typography>
-                </div>
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    background: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
-                  }}
-                >
-                  <Typography variant='body2' style={{ fontWeight: 700 }}>
-                    Rovnoměrné rozdělení
-                  </Typography>
-                  <Typography variant='caption' color='textSecondary'>
-                    Minimalizuje rozdíly v naplánovaných hodinách. Zaměstnancům
-                    s nejméně hodinami jsou dávány přednostní přiřazení (při
-                    stejné úrovni zájmu). Vyplňuje chronologicky.
-                  </Typography>
-                </div>
-              </div>
-            </div>
-
-            <Typography
-              variant='caption'
-              color='textSecondary'
-              style={{ display: 'block', marginTop: 12 }}
-            >
-              Nastavení je uloženo automaticky v prohlížeči.
-            </Typography>
-          </Paper>
+          <InterestModeSection
+            interestMode={settings.interestMode}
+            toggleHandler={this.handleManagerToggle}
+          />
         )}
 
         {this.props.auth === 'manager' && (
-          <Paper
-            style={{ padding: '16px 24px', marginBottom: 24 }}
-            elevation={1}
-          >
-            <Typography variant='h6' gutterBottom>
-              Viditelnost směn pro zaměstnance
-            </Typography>
-            <Divider style={{ marginBottom: 16 }} />
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.employeeShowCapacity !== false}
-                    onChange={this.handleManagerToggle('employeeShowCapacity')}
-                    color='primary'
-                  />
-                }
-                label={
-                  <span>
-                    <strong>Zobrazit kapacitu směny</strong>
-                    {
-                      ' — zaměstnanci vidí počet obsazených a celkových míst (např. 2/5)'
-                    }
-                  </span>
-                }
-              />
-
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.employeeShowAssignees !== false}
-                    onChange={this.handleManagerToggle('employeeShowAssignees')}
-                    color='primary'
-                  />
-                }
-                label={
-                  <span>
-                    <strong>Zobrazit přiřazené zaměstnance</strong>
-                    {' — zaměstnanci vidí kdo je již přiřazen na směnu'}
-                  </span>
-                }
-              />
-
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.employeeShowOnlyAvailable === true}
-                    onChange={this.handleManagerToggle(
-                      'employeeShowOnlyAvailable',
-                    )}
-                    color='primary'
-                  />
-                }
-                label={
-                  <span>
-                    <strong>Zobrazit pouze dostupné směny</strong>
-                    {
-                      ' — zaměstnanci nevidí plně obsazené směny (skryje je z kalendáře)'
-                    }
-                  </span>
-                }
-              />
-            </div>
-
-            <Typography
-              variant='caption'
-              color='textSecondary'
-              style={{ display: 'block', marginTop: 12 }}
-            >
-              Tato nastavení ovlivňují pouze pohled zaměstnance — vedoucí vždy
-              vidí vše.
-            </Typography>
-          </Paper>
+          <EmployeeVisibilitySection
+            showCapacity={settings.employeeShowCapacity !== false}
+            showAssignees={settings.employeeShowAssignees !== false}
+            showOnlyAvailable={settings.employeeShowOnlyAvailable === true}
+            toggleHandler={this.handleManagerToggle}
+          />
         )}
 
-        <Paper style={{ padding: '16px 24px' }} elevation={1}>
-          <Typography variant='h6' gutterBottom>
-            Nastavení profilu
-          </Typography>
-          <Divider style={{ marginBottom: 16 }} />
-
+        <SettingsSection title='Nastavení profilu' last>
           <Grid
             container
             direction='column'
             spacing={8}
-            style={{ maxWidth: 480 }}
+            className={classes.profileForm}
           >
             <Grid item>
               <FormControl variant='outlined' fullWidth>
@@ -312,7 +119,7 @@ class Settings extends React.Component {
                 />
               </FormControl>
             </Grid>
-            <Grid item style={{ marginTop: 8 }}>
+            <Grid item className={classes.profileActions}>
               <Button
                 onClick={this.handleSubmit}
                 variant='contained'
@@ -325,14 +132,14 @@ class Settings extends React.Component {
                   component='span'
                   variant='body2'
                   color='textSecondary'
-                  style={{ display: 'inline', marginLeft: 12 }}
+                  className={classes.savedNote}
                 >
                   Uloženo ✓
                 </Typography>
               )}
             </Grid>
           </Grid>
-        </Paper>
+        </SettingsSection>
       </div>
     );
   }
@@ -346,6 +153,6 @@ Settings.propTypes = {
   settings: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(
+export default withStyles(settingsStyles)(
   withStore(managerSettings, 'settings')(Settings),
 );

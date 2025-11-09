@@ -4,7 +4,7 @@ import { COLORS, STATUS, mix } from '../../constants/colors.js';
 
 // no `border` shorthand: it would clash with borderLeft when a tile turns light
 const solid = (backgroundColor) => ({
-  style: { backgroundColor, color: COLORS.surface, borderRadius: '6px' },
+  style: { backgroundColor, color: COLORS.onColor, borderRadius: '6px' },
 });
 
 export function shiftTileStyle(shift, viewer) {

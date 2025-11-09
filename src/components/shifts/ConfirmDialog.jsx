@@ -30,7 +30,7 @@ const ConfirmDialog = ({
         color={destructive ? 'default' : 'primary'}
         style={
           destructive
-            ? { color: COLORS.surface, background: COLORS.red }
+            ? { color: COLORS.onColor, background: COLORS.red }
             : undefined
         }
       >

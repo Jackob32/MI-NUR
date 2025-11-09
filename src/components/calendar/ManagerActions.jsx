@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import moment from 'moment';
 import Button from '@material-ui/core/Button';
+import { withStyles } from '@material-ui/core/styles';
 import Lock from '@material-ui/icons/Lock';
 import LockOpen from '@material-ui/icons/LockOpen';
 import GetApp from '@material-ui/icons/GetApp';
@@ -26,6 +27,25 @@ const UNDERSTAFFED_FORMS = {
   other: 'směn je obsazeno',
 };
 
+const styles = {
+  root: {
+    display: 'flex',
+    gap: '8px',
+    marginBottom: 10,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+  },
+  stats: { display: 'flex', gap: '6px', flexWrap: 'wrap' },
+  actions: {
+    display: 'flex',
+    gap: '6px',
+    marginLeft: 'auto',
+    flexWrap: 'wrap',
+  },
+  copyIcon: { fontSize: 15, marginRight: 4 },
+  actionIcon: { fontSize: 16, marginRight: 5 },
+};
+
 const visibleRange = (date, view) => {
   const unit = { day: 'day', week: 'isoWeek', month: 'month' }[view];
   if (unit) {
@@ -44,7 +64,7 @@ const visibleRange = (date, view) => {
 const isInRange = (shift, range) =>
   new Date(shift.start) >= range.start && new Date(shift.start) <= range.end;
 
-const ManagerActions = ({ date, view }) => {
+const ManagerActions = ({ classes, date, view }) => {
   const allShifts = useStore(shifts);
   const { interestMode } = useStore(managerSettings);
   const notify = useNotify();
@@ -142,16 +162,8 @@ const ManagerActions = ({ date, view }) => {
     totalSlots > 0 ? Math.round((filledSlots / totalSlots) * 100) : 0;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 8,
-        marginBottom: 10,
-        flexWrap: 'wrap',
-        alignItems: 'center',
-      }}
-    >
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+    <div className={classes.root}>
+      <div className={classes.stats}>
         <StatCard label='Celkem' value={allShifts.length} color={COLORS.ink2} minWidth={80} />
         <StatCard label='Neobsazené' value={tally('empty')} color={STATUS.empty} minWidth={80} />
         <StatCard label='Částečně' value={tally('partial')} color={STATUS.partial} minWidth={80} />
@@ -159,14 +171,7 @@ const ManagerActions = ({ date, view }) => {
         <StatCard label='Obsazenost' value={`${fillRate}%`} color={COLORS.blue} minWidth={80} />
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          gap: 6,
-          marginLeft: 'auto',
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className={classes.actions}>
         {interestMode && (
           <>
             <Button
@@ -175,7 +180,7 @@ const ManagerActions = ({ date, view }) => {
               size='small'
               style={{
                 background: COLORS.violet,
-                color: COLORS.surface,
+                color: COLORS.onColor,
                 boxShadow: 'none',
               }}
             >
@@ -200,15 +205,15 @@ const ManagerActions = ({ date, view }) => {
           </>
         )}
         <Button variant='outlined' onClick={copyWeek} size='small'>
-          <FileCopy style={{ fontSize: 15, marginRight: 4 }} />
+          <FileCopy className={classes.copyIcon} />
           Kopírovat týden
         </Button>
         <Button variant='outlined' onClick={requestLock} size='small'>
-          <Lock style={{ fontSize: 16, marginRight: 5 }} />
+          <Lock className={classes.actionIcon} />
           Uzamknout
         </Button>
         <Button variant='outlined' onClick={unlockVisible} size='small'>
-          <LockOpen style={{ fontSize: 16, marginRight: 5 }} />
+          <LockOpen className={classes.actionIcon} />
           Odemknout
         </Button>
         <Button
@@ -216,7 +221,7 @@ const ManagerActions = ({ date, view }) => {
           onClick={() => exportShiftsToCSV(allShifts)}
           size='small'
         >
-          <GetApp style={{ fontSize: 16, marginRight: 5 }} />
+          <GetApp className={classes.actionIcon} />
           Export CSV
         </Button>
       </div>
@@ -237,8 +242,9 @@ const ManagerActions = ({ date, view }) => {
 };
 
 ManagerActions.propTypes = {
+  classes: PropTypes.object.isRequired,
   date: PropTypes.instanceOf(Date).isRequired,
   view: PropTypes.string.isRequired,
 };
 
-export default ManagerActions;
+export default withStyles(styles)(ManagerActions);

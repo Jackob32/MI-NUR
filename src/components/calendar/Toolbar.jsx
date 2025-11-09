@@ -6,6 +6,7 @@ import IconButton from '@material-ui/core/IconButton';
 import Button from '@material-ui/core/Button';
 import ArrowForwardIos from '@material-ui/icons/ArrowForwardIosSharp';
 import ArrowBackIos from '@material-ui/icons/ArrowBackIosSharp';
+import { COLORS, alpha } from '../../constants/colors';
 
 // Renders inside .rbc-calendar, which Cal.css styles as the card; this is
 // only its header row, so no shadow or outer border.
@@ -15,8 +16,8 @@ const styles = theme => ({
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: `${theme.spacing.unit * 1.25}px ${theme.spacing.unit * 2.5}px`,
-        borderBottom: '1px solid #E2E8F0',
-        background: '#ffffff',
+        borderBottom: `1px solid ${COLORS.border}`,
+        background: COLORS.surface,
         flexWrap: 'wrap',
         gap: '6px',
     },
@@ -35,9 +36,9 @@ const styles = theme => ({
         width: 30,
         height: 30,
         padding: 0,
-        color: '#475569',
+        color: COLORS.ink2,
         borderRadius: 8,
-        '&:hover': { background: '#F1F5F9', color: '#0F172A' },
+        '&:hover': { background: COLORS.bg, color: COLORS.ink1 },
     },
     navIcon: { fontSize: 11 },
     todayBtn: {
@@ -50,10 +51,10 @@ const styles = theme => ({
         fontWeight: 600,
         letterSpacing: '0.04em',
         textTransform: 'none',
-        color: '#475569',
-        border: '1px solid #E2E8F0',
+        color: COLORS.ink2,
+        border: `1px solid ${COLORS.border}`,
         borderRadius: 8,
-        '&:hover': { background: '#F1F5F9', borderColor: '#CBD5E1', color: '#0F172A' },
+        '&:hover': { background: COLORS.bg, borderColor: COLORS.borderStrong, color: COLORS.ink1 },
     },
     quickBtn: {
         padding: `3px ${theme.spacing.unit * 1.25}px`,
@@ -63,10 +64,10 @@ const styles = theme => ({
         fontWeight: 600,
         letterSpacing: '0.02em',
         textTransform: 'none',
-        color: '#475569',
-        border: '1px solid #E2E8F0',
+        color: COLORS.ink2,
+        border: `1px solid ${COLORS.border}`,
         borderRadius: 8,
-        '&:hover': { background: '#F1F5F9', borderColor: '#CBD5E1', color: '#1A73E8' },
+        '&:hover': { background: COLORS.bg, borderColor: COLORS.borderStrong, color: COLORS.blue },
     },
     dateLabel: {
         display: 'flex',
@@ -79,20 +80,20 @@ const styles = theme => ({
         textTransform: 'capitalize',
         fontWeight: 700,
         fontSize: '0.95rem',
-        color: '#0F172A',
+        color: COLORS.ink1,
         letterSpacing: '-0.01em',
     },
     dateYear: {
         fontWeight: 400,
         fontSize: '0.9rem',
-        color: '#64748B',
+        color: COLORS.ink3,
     },
     viewGroup: {
         display: 'flex',
-        background: '#F8FAFC',
+        background: COLORS.subtle,
         borderRadius: 8,
         padding: 3,
-        border: '1px solid #E2E8F0',
+        border: `1px solid ${COLORS.border}`,
         gap: '2px',
     },
     viewBtn: {
@@ -102,17 +103,17 @@ const styles = theme => ({
         fontWeight: 600,
         letterSpacing: '0.04em',
         textTransform: 'none',
-        color: '#475569',
+        color: COLORS.ink2,
         borderRadius: 6,
         lineHeight: 1.4,
         transition: 'all 0.12s ease',
-        '&:hover': { background: '#fff', color: '#0F172A' },
+        '&:hover': { background: COLORS.surface, color: COLORS.ink1 },
     },
     viewBtnActive: {
-        background: '#1A73E8',
-        color: '#ffffff !important',
-        boxShadow: '0 1px 3px rgba(26,115,232,0.30)',
-        '&:hover': { background: '#1557B0' },
+        background: COLORS.blue,
+        color: `${COLORS.onColor} !important`,
+        boxShadow: `0 1px 3px ${alpha(COLORS.blue, 0.3)}`,
+        '&:hover': { background: COLORS.blueDk },
     },
 });
 

@@ -10,6 +10,7 @@ import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Checkbox from '@material-ui/core/Checkbox';
+import { withStyles } from '@material-ui/core/styles';
 import { useNotify } from '../notify/Notify';
 import { parseCapacity } from '../../domain/shift';
 import ShiftColorPicker from './ShiftColorPicker';
@@ -17,7 +18,18 @@ import ShiftColorPicker from './ShiftColorPicker';
 const clampWeeks = (value) =>
   Math.max(1, Math.min(12, parseInt(value, 10) || 1));
 
-const CreateShiftDialog = ({ slot, onCreate, onClose }) => {
+const styles = {
+  repeatRow: {
+    marginTop: 12,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    flexWrap: 'wrap',
+  },
+  weeks: { width: 110 },
+};
+
+const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
   const notify = useNotify();
   const [title, setTitle] = useState('');
   const [capacity, setCapacity] = useState('');
@@ -95,15 +107,7 @@ const CreateShiftDialog = ({ slot, onCreate, onClose }) => {
           onChange={(e) => setCapacity(e.target.value)}
         />
 
-        <div
-          style={{
-            marginTop: 12,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className={classes.repeatRow}>
           <FormControlLabel
             control={
               <Checkbox
@@ -121,7 +125,7 @@ const CreateShiftDialog = ({ slot, onCreate, onClose }) => {
               value={repeatWeeks}
               onChange={(e) => setRepeatWeeks(clampWeeks(e.target.value))}
               inputProps={{ min: 1, max: 12 }}
-              style={{ width: 110 }}
+              className={classes.weeks}
               margin='none'
             />
           )}
@@ -152,6 +156,7 @@ const CreateShiftDialog = ({ slot, onCreate, onClose }) => {
 };
 
 CreateShiftDialog.propTypes = {
+  classes: PropTypes.object.isRequired,
   slot: PropTypes.shape({
     start: PropTypes.instanceOf(Date).isRequired,
     end: PropTypes.instanceOf(Date).isRequired,
@@ -160,4 +165,4 @@ CreateShiftDialog.propTypes = {
   onClose: PropTypes.func.isRequired,
 };
 
-export default CreateShiftDialog;
+export default withStyles(styles)(CreateShiftDialog);

@@ -5,7 +5,7 @@ import Lock from "@material-ui/icons/Lock";
 import CheckCircle from "@material-ui/icons/CheckCircle";
 import { formatDuration } from "../../utils/date";
 import { levelById } from "../../domain/interest";
-import { mix } from "../../constants/colors";
+import { COLORS, alpha, mix } from "../../constants/colors";
 
 const styles = {
     wrap: {
@@ -27,8 +27,8 @@ const styles = {
         height: 20,
         minWidth: 32,
         borderRadius: 20,
-        background: 'rgba(255,255,255,0.28)',
-        border: '1px solid rgba(255,255,255,0.35)',
+        background: alpha(COLORS.onColor, 0.28),
+        border: `1px solid ${alpha(COLORS.onColor, 0.35)}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -43,9 +43,9 @@ const styles = {
         width: 8,
         height: 8,
         borderRadius: '50%',
-        background: '#FCD34D',
+        background: COLORS.interestPending,
         flexShrink: 0,
-        boxShadow: '0 0 0 2px rgba(252,211,77,0.4)',
+        boxShadow: `0 0 0 2px ${alpha(COLORS.interestPending, 0.4)}`,
     },
     lockIcon: {
         fontSize: 13,
@@ -71,7 +71,7 @@ const styles = {
         alignItems: 'center',
         gap: '6px',
         marginTop: 2,
-        borderTop: '1px solid rgba(255,255,255,0.18)',
+        borderTop: `1px solid ${alpha(COLORS.onColor, 0.18)}`,
         paddingTop: 2,
     },
     duration: {
@@ -95,26 +95,30 @@ const styles = {
         marginTop: 2,
         flexWrap: 'wrap',
     },
+    chip: {
+        fontSize: '0.62rem',
+        fontWeight: 700,
+        borderRadius: 4,
+        padding: '1px 4px',
+    },
     /* Light tile = my interest only (see shiftTileStyle) */
     tentative: {
         '& $badge': {
-            background: 'rgba(15,23,42,0.06)',
+            background: alpha(COLORS.ink1, 0.06),
             border: '1px solid currentColor',
         },
-        '& $meta': { borderTopColor: 'rgba(15,23,42,0.12)' },
+        '& $meta': { borderTopColor: alpha(COLORS.ink1, 0.12) },
     },
 };
 
-function InterestChip({ level, count, light }) {
+function InterestChip({ classes, level, count, light }) {
     const cfg = levelById(level);
     if (!cfg || count === 0) return null;
     return (
-        <span style={{
-            fontSize: '0.62rem', fontWeight: 700,
+        <span className={classes.chip} style={{
             // the chip palette is tuned for dark tiles; on a light tile use the text colour
-            color: light ? 'inherit' : mix(cfg.color, '#FFFFFF', 0.55),
-            background: light ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.12)',
-            borderRadius: 4, padding: '1px 4px',
+            color: light ? 'inherit' : mix(cfg.color, COLORS.onColor, 0.55),
+            background: light ? alpha(COLORS.ink1, 0.07) : alpha(COLORS.onColor, 0.12),
         }}>
             {cfg.symbol}{count}
         </span>
@@ -169,11 +173,11 @@ function Event({ classes, event }) {
 
             {hasInterests && (
                 <div className={classes.interestRow}>
-                    <InterestChip level="want"       count={counts.want}       light={light} />
-                    <InterestChip level="can"        count={counts.can}        light={light} />
-                    <InterestChip level="available"  count={counts.available}  light={light} />
-                    <InterestChip level="prefer_not" count={counts.prefer_not} light={light} />
-                    <InterestChip level="cannot"     count={counts.cannot}     light={light} />
+                    <InterestChip classes={classes} level="want"       count={counts.want}       light={light} />
+                    <InterestChip classes={classes} level="can"        count={counts.can}        light={light} />
+                    <InterestChip classes={classes} level="available"  count={counts.available}  light={light} />
+                    <InterestChip classes={classes} level="prefer_not" count={counts.prefer_not} light={light} />
+                    <InterestChip classes={classes} level="cannot"     count={counts.cannot}     light={light} />
                 </div>
             )}
         </div>

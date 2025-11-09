@@ -1,5 +1,5 @@
 import { createMuiTheme } from '@material-ui/core/styles';
-import { COLORS as G } from './constants/colors';
+import { COLORS as G, alpha } from './constants/colors';
 
 const R = 8; /* global border-radius in px */
 
@@ -9,13 +9,13 @@ const theme = createMuiTheme({
       light: G.blueLt,
       main: G.blue,
       dark: G.blueDk,
-      contrastText: '#ffffff',
+      contrastText: G.onColor,
     },
     secondary: {
       light: G.greenLt,
       main: G.green,
       dark: G.greenDk,
-      contrastText: '#ffffff',
+      contrastText: G.onColor,
     },
     background: {
       default: G.bg,
@@ -76,7 +76,7 @@ const theme = createMuiTheme({
       outlinedPrimary: {
         borderColor: G.blue,
         color: G.blue,
-        '&:hover': { background: 'rgba(26,115,232,0.06)', borderColor: G.blue },
+        '&:hover': { background: alpha(G.blue, 0.06), borderColor: G.blue },
       },
     },
     MuiAppBar: {
@@ -97,7 +97,7 @@ const theme = createMuiTheme({
       indicator: {
         height: 3,
         borderRadius: '3px 3px 0 0',
-        backgroundColor: '#ffffff',
+        backgroundColor: G.onColor,
       },
     },
     MuiPaper: {
@@ -162,7 +162,7 @@ const theme = createMuiTheme({
     MuiAvatar: {
       colorDefault: {
         background: G.green,
-        color: '#fff',
+        color: G.onColor,
       },
     },
     MuiSnackbarContent: {

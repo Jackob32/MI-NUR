@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
 import { setSessionEmail } from '../session';
 import Login from '../pages/login';
+import { COLORS, alpha } from '../constants/colors';
 
 const styles = {
   root: {
@@ -14,11 +15,11 @@ const styles = {
     padding: 16,
     boxSizing: 'border-box',
     background: `
-            radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-            radial-gradient(ellipse at 18% 60%, rgba(99,102,241,0.20) 0%, transparent 52%),
-            radial-gradient(ellipse at 82% 18%, rgba(5,150,105,0.12) 0%, transparent 48%),
-            radial-gradient(ellipse at 65% 82%, rgba(67,56,202,0.12) 0%, transparent 44%),
-            linear-gradient(160deg, #0b0b1e 0%, #15102e 45%, #0d1928 100%)
+            radial-gradient(${alpha(COLORS.onColor, 0.035)} 1px, transparent 1px),
+            radial-gradient(ellipse at 18% 60%, ${alpha(COLORS.backdropGlow, 0.2)} 0%, transparent 52%),
+            radial-gradient(ellipse at 82% 18%, ${alpha(COLORS.green, 0.12)} 0%, transparent 48%),
+            radial-gradient(ellipse at 65% 82%, ${alpha(COLORS.backdropGlowDeep, 0.12)} 0%, transparent 44%),
+            linear-gradient(160deg, ${COLORS.backdropTop} 0%, ${COLORS.backdropMid} 45%, ${COLORS.backdropBottom} 100%)
         `,
     backgroundSize: '28px 28px, auto, auto, auto, auto',
   },

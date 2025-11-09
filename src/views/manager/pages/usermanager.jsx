@@ -26,6 +26,28 @@ import { shifts, users } from '../../../store/app.js';
 import { withStore } from '../../../store/react.jsx';
 import { withNotify } from '../../../components/notify/Notify';
 
+const usermanagerStyles = (theme) => ({
+  ...styles(theme),
+  stats: {
+    display: 'flex',
+    gap: '12px',
+    marginBottom: 16,
+    flexWrap: 'wrap',
+  },
+  toolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    gap: '12px',
+    flexWrap: 'wrap',
+  },
+  search: { minWidth: 240 },
+  newUserButton: { minWidth: 160 },
+  searchIcon: { fontSize: 18, color: COLORS.slate },
+  addIcon: { marginRight: 8, fontSize: 18 },
+});
+
 class Usermanager extends React.Component {
   constructor(props) {
     super(props);
@@ -130,14 +152,7 @@ class Usermanager extends React.Component {
 
     return (
       <div className={classes.pageRoot}>
-        <div
-          style={{
-            display: 'flex',
-            gap: 12,
-            marginBottom: 16,
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className={classes.stats}>
           <StatCard
             label='Zaměstnanců'
             value={this.props.users.length}
@@ -158,16 +173,7 @@ class Usermanager extends React.Component {
           />
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 12,
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className={classes.toolbar}>
           <Typography variant='h6' color='textSecondary'>
             Správa zaměstnanců
           </Typography>
@@ -179,11 +185,11 @@ class Usermanager extends React.Component {
             InputProps={{
               startAdornment: (
                 <InputAdornment position='start'>
-                  <Search style={{ fontSize: 18, color: '#94A3B8' }} />
+                  <Search className={classes.searchIcon} />
                 </InputAdornment>
               ),
             }}
-            style={{ minWidth: 240 }}
+            className={classes.search}
             margin='none'
             variant='outlined'
             inputProps={{ style: { padding: '8px 12px' } }}
@@ -193,9 +199,9 @@ class Usermanager extends React.Component {
             variant='contained'
             color='primary'
             onClick={this.handleNewUser}
-            style={{ minWidth: 160 }}
+            className={classes.newUserButton}
           >
-            <PersonAdd style={{ marginRight: 8, fontSize: 18 }} />
+            <PersonAdd className={classes.addIcon} />
             Nový uživatel
           </Button>
         </div>
@@ -319,7 +325,7 @@ class Usermanager extends React.Component {
             </Button>
             <Button
               onClick={this.confirmDelete}
-              style={{ color: '#fff', background: '#DC2626' }}
+              style={{ color: COLORS.onColor, background: COLORS.red }}
               variant='contained'
             >
               Smazat
@@ -337,6 +343,6 @@ Usermanager.propTypes = {
   notify: PropTypes.object.isRequired,
 };
 
-export default withStyles(styles)(
+export default withStyles(usermanagerStyles)(
   withNotify(withStore(users, 'users')(Usermanager)),
 );

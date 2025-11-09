@@ -24,6 +24,15 @@ import { toDatetimeLocal } from '../../utils/date';
 import { doubleBooked, parseCapacity } from '../../domain/shift';
 import { COLORS } from '../../constants/colors';
 
+const editorStyles = (theme) => ({
+  ...styles(theme),
+  timeRow: { marginTop: 8 },
+  note: { marginTop: 16 },
+  lockSwitch: { marginTop: 4 },
+  deleteButton: { color: COLORS.red, marginRight: 'auto' },
+  copyIcon: { fontSize: 15, marginRight: 5 },
+});
+
 const ShiftEditorDialog = ({
   classes,
   shift,
@@ -108,7 +117,7 @@ const ShiftEditorDialog = ({
           container
           spacing={16}
           alignItems='flex-end'
-          style={{ marginTop: 8 }}
+          className={classes.timeRow}
         >
           <Grid item md={4} xs={12}>
             <FormControl fullWidth className={classes.formControl}>
@@ -157,11 +166,11 @@ const ShiftEditorDialog = ({
           fullWidth
           value={draft.note || ''}
           onChange={handleChange('note')}
-          style={{ marginTop: 16 }}
+          className={classes.note}
         />
 
         <FormControlLabel
-          style={{ marginTop: 4 }}
+          className={classes.lockSwitch}
           control={
             <Switch
               color='primary'
@@ -193,13 +202,13 @@ const ShiftEditorDialog = ({
       <DialogActions>
         <Button
           onClick={() => onDelete(draft)}
-          style={{ color: COLORS.red, marginRight: 'auto' }}
+          className={classes.deleteButton}
         >
           Odstranit
         </Button>
         <Button onClick={() => onDuplicate(draft)}>Duplikovat</Button>
         <Button onClick={() => onCopyNextWeek(draft)}>
-          <FileCopy style={{ fontSize: 15, marginRight: 5 }} />
+          <FileCopy className={classes.copyIcon} />
           Na příští týden
         </Button>
         <Button onClick={onClose}>Zrušit</Button>
@@ -231,4 +240,4 @@ ShiftEditorDialog.defaultProps = {
   interestMode: false,
 };
 
-export default withStyles(styles)(ShiftEditorDialog);
+export default withStyles(editorStyles)(ShiftEditorDialog);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import moment from 'moment';
+import { withStyles } from '@material-ui/core/styles';
 import Dialog from '@material-ui/core/Dialog';
 import DialogActions from '@material-ui/core/DialogActions';
 import DialogContent from '@material-ui/core/DialogContent';
@@ -12,7 +13,55 @@ import { formatDuration } from '../../utils/date';
 import { INTEREST_LEVELS, levelById } from '../../domain/interest';
 import { COLORS, mix } from '../../constants/colors';
 
+const styles = {
+  lockIcon: {
+    fontSize: 18,
+    marginLeft: 8,
+    verticalAlign: 'middle',
+    color: COLORS.slate,
+  },
+  facts: {
+    display: 'flex',
+    gap: '16px',
+    flexWrap: 'wrap',
+    marginBottom: 16,
+  },
+  timeFact: { minWidth: 120 },
+  availability: { marginLeft: 6, fontSize: '0.75rem' },
+  full: { color: COLORS.red },
+  open: { color: COLORS.green },
+  note: {
+    padding: '8px 12px',
+    borderRadius: 8,
+    background: COLORS.noteBg,
+    border: `1px solid ${COLORS.noteBorder}`,
+    marginBottom: 16,
+  },
+  noteLabel: { display: 'block', marginBottom: 2 },
+  assignees: { marginBottom: 16 },
+  assigneesLabel: { display: 'block', marginBottom: 6 },
+  chips: { display: 'flex', flexWrap: 'wrap', gap: '6px' },
+  chip: {
+    padding: '3px 10px',
+    borderRadius: 20,
+    fontSize: '0.78rem',
+    background: COLORS.bg,
+    color: COLORS.ink1Soft,
+    border: `1px solid ${COLORS.border}`,
+    fontWeight: 400,
+  },
+  mineChip: {
+    background: COLORS.mineBg,
+    color: COLORS.green,
+    border: `1px solid ${COLORS.mineBorder}`,
+    fontWeight: 700,
+  },
+  levels: { display: 'flex', gap: '10px', flexWrap: 'wrap' },
+  removeInterest: { marginTop: 8, color: COLORS.slate },
+};
+
 const ShiftDetailDialog = ({
+  classes,
   shift,
   currentUserEmail,
   showCapacity,
@@ -36,26 +85,12 @@ const ShiftDetailDialog = ({
       <DialogTitle>
         {shown.title}
         {shown.locked && (
-          <Lock
-            style={{
-              fontSize: 18,
-              marginLeft: 8,
-              verticalAlign: 'middle',
-              color: COLORS.slate,
-            }}
-          />
+          <Lock className={classes.lockIcon} />
         )}
       </DialogTitle>
       <DialogContent>
-        <div
-          style={{
-            display: 'flex',
-            gap: 16,
-            flexWrap: 'wrap',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ minWidth: 120 }}>
+        <div className={classes.facts}>
+          <div className={classes.timeFact}>
             <Typography variant='caption' color='textSecondary'>
               Čas
             </Typography>
@@ -75,23 +110,11 @@ const ShiftDetailDialog = ({
               <Typography variant='body2'>
                 {shown.employees.length} / {shown.capacity}
                 {shown.employees.length >= shown.capacity ? (
-                  <span
-                    style={{
-                      color: COLORS.red,
-                      marginLeft: 6,
-                      fontSize: '0.75rem',
-                    }}
-                  >
+                  <span className={`${classes.availability} ${classes.full}`}>
                     Plné
                   </span>
                 ) : (
-                  <span
-                    style={{
-                      color: COLORS.green,
-                      marginLeft: 6,
-                      fontSize: '0.75rem',
-                    }}
-                  >
+                  <span className={`${classes.availability} ${classes.open}`}>
                     Volná místa
                   </span>
                 )}
@@ -101,19 +124,11 @@ const ShiftDetailDialog = ({
         </div>
 
         {shown.note && (
-          <div
-            style={{
-              padding: '8px 12px',
-              borderRadius: 8,
-              background: '#FFF7ED',
-              border: '1px solid #FED7AA',
-              marginBottom: 16,
-            }}
-          >
+          <div className={classes.note}>
             <Typography
               variant='caption'
               color='textSecondary'
-              style={{ display: 'block', marginBottom: 2 }}
+              className={classes.noteLabel}
             >
               Poznámka vedoucího
             </Typography>
@@ -122,29 +137,21 @@ const ShiftDetailDialog = ({
         )}
 
         {showAssignees && shown.employees.length > 0 && (
-          <div style={{ marginBottom: 16 }}>
+          <div className={classes.assignees}>
             <Typography
               variant='caption'
               color='textSecondary'
-              style={{ display: 'block', marginBottom: 6 }}
+              className={classes.assigneesLabel}
             >
               Přiřazení zaměstnanci
             </Typography>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div className={classes.chips}>
               {shown.employees.map((emp) => (
                 <span
                   key={emp.email}
-                  style={{
-                    padding: '3px 10px',
-                    borderRadius: 20,
-                    fontSize: '0.78rem',
-                    background: isMe(emp) ? '#DCFCE7' : COLORS.bg,
-                    color: isMe(emp) ? COLORS.green : '#334155',
-                    border: isMe(emp)
-                      ? '1px solid #86EFAC'
-                      : `1px solid ${COLORS.border}`,
-                    fontWeight: isMe(emp) ? 700 : 400,
-                  }}
+                  className={
+                    isMe(emp) ? `${classes.chip} ${classes.mineChip}` : classes.chip
+                  }
                 >
                   {emp.firstname} {emp.lastname}
                   {isMe(emp) ? ' (vy)' : ''}
@@ -160,7 +167,7 @@ const ShiftDetailDialog = ({
               ? `Váš zájem: ${levelById(myInterest.level)?.label || myInterest.level}`
               : 'Vyjádřit zájem o tuto směnu:'}
           </Typography>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className={classes.levels}>
             {INTEREST_LEVELS.map((opt) => {
               const selected = myInterest && myInterest.level === opt.id;
               return (
@@ -185,7 +192,7 @@ const ShiftDetailDialog = ({
           {myInterest && (
             <Button
               size='small'
-              style={{ marginTop: 8, color: COLORS.slate }}
+              className={classes.removeInterest}
               onClick={() => onInterest(null)}
             >
               Odebrat zájem
@@ -201,6 +208,7 @@ const ShiftDetailDialog = ({
 };
 
 ShiftDetailDialog.propTypes = {
+  classes: PropTypes.object.isRequired,
   shift: PropTypes.object,
   currentUserEmail: PropTypes.string,
   showCapacity: PropTypes.bool,
@@ -214,4 +222,4 @@ ShiftDetailDialog.defaultProps = {
   showAssignees: true,
 };
 
-export default ShiftDetailDialog;
+export default withStyles(styles)(ShiftDetailDialog);

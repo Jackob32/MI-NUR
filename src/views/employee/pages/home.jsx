@@ -112,7 +112,7 @@ class Home extends React.Component {
                     <span
                       className={classes.legendSwatch}
                       style={{
-                        backgroundColor: mix(opt.color, '#FFFFFF', 0.85),
+                        backgroundColor: mix(opt.color, COLORS.surface, 0.85),
                         borderLeft: `3px solid ${opt.color}`,
                       }}
                     />

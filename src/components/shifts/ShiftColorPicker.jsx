@@ -1,49 +1,58 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import Typography from '@material-ui/core/Typography';
+import { withStyles } from '@material-ui/core/styles';
 import { SHIFT_COLORS } from '../../constants/calendar';
 import { COLORS } from '../../constants/colors';
 
-const swatchStyle = (selected) => ({
-  width: 24,
-  height: 24,
-  borderRadius: 6,
-  cursor: 'pointer',
-  boxSizing: 'border-box',
-  border: selected ? `2.5px solid ${COLORS.ink1}` : '2.5px solid transparent',
-});
+const styles = {
+  root: { marginTop: 12 },
+  label: { display: 'block', marginBottom: 6 },
+  swatches: {
+    display: 'flex',
+    gap: '6px',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+  },
+  swatch: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    cursor: 'pointer',
+    boxSizing: 'border-box',
+    border: '2.5px solid transparent',
+  },
+  selected: { border: `2.5px solid ${COLORS.ink1}` },
+  autoSwatch: {
+    background: `linear-gradient(135deg,${COLORS.spectrumStart} 0%,${COLORS.spectrumMid} 50%,${COLORS.spectrumEnd} 100%)`,
+  },
+};
+
+const swatchClass = (classes, selected) =>
+  selected ? `${classes.swatch} ${classes.selected}` : classes.swatch;
 
 // `null` means no custom colour: the tile is coloured by how full it is.
-const ShiftColorPicker = ({ value, onChange, label, autoTitle }) => (
-  <div style={{ marginTop: 12 }}>
+const ShiftColorPicker = ({ classes, value, onChange, label, autoTitle }) => (
+  <div className={classes.root}>
     <Typography
       variant='caption'
       color='textSecondary'
-      style={{ display: 'block', marginBottom: 6 }}
+      className={classes.label}
     >
       {label}
     </Typography>
-    <div
-      style={{
-        display: 'flex',
-        gap: 6,
-        flexWrap: 'wrap',
-        alignItems: 'center',
-      }}
-    >
+    <div className={classes.swatches}>
       {SHIFT_COLORS.map((c) => (
         <div
           key={c}
           onClick={() => onChange(c)}
-          style={{ ...swatchStyle(value === c), backgroundColor: c }}
+          className={swatchClass(classes, value === c)}
+          style={{ backgroundColor: c }}
         />
       ))}
       <div
         onClick={() => onChange(null)}
-        style={{
-          ...swatchStyle(!value),
-          background: 'linear-gradient(135deg,#f00 0%,#0f0 50%,#00f 100%)',
-        }}
+        className={`${swatchClass(classes, !value)} ${classes.autoSwatch}`}
         title={autoTitle}
       />
     </div>
@@ -51,10 +60,11 @@ const ShiftColorPicker = ({ value, onChange, label, autoTitle }) => (
 );
 
 ShiftColorPicker.propTypes = {
+  classes: PropTypes.object.isRequired,
   value: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   label: PropTypes.string.isRequired,
   autoTitle: PropTypes.string.isRequired,
 };
 
-export default ShiftColorPicker;
+export default withStyles(styles)(ShiftColorPicker);
