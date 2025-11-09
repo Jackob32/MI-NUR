@@ -444,7 +444,7 @@ Apply the [Naming](#naming) table inside these files.
 - **verify:** `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
 - **max_attempts:** 2
 
-- [ ] **Step 1: Line endings.** Add `.gitattributes` with `* text=auto eol=lf`, then hand over. The user runs `git add --renormalize .` and commits the line-ending change on its own; agents never stage.
+- [x] **Step 1: Line endings.** Add `.gitattributes` with `* text=auto eol=lf`, then hand over. The user runs `git add --renormalize .` and commits the line-ending change on its own; agents never stage. Done: the index was already all LF (`git ls-files --eol`: 80 i/lf, 2 binary), so renormalize changes no content and `.gitattributes` is committed alone.
 - [ ] **Step 2: Formatting.** Add the devDependency `prettier` and the scripts `format` / `format:check`. Run `pnpm format` once; formatting-only, reviewed on its own.
 - [ ] **Step 3: Lint.** Add the devDependencies `eslint`, `eslint-plugin-react` and `eslint-plugin-react-hooks`, and an `eslint.config.js` flat config: recommended rules plus `react-hooks/rules-of-hooks: error` and `exhaustive-deps: error`. Script: `lint`.
 - [ ] **Step 4: Type checks.** Add the devDependency `typescript`, and a `jsconfig.json` with `checkJs`, `strict` and `noEmit`, including `src/domain` and `src/store` only. Add JSDoc `@typedef` for `Shift`, `User`, `Interest` and `Level` in `src/domain/types.js`. Script: `typecheck`.
