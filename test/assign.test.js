@@ -187,7 +187,10 @@ test('balanced prefers the person with fewer scheduled hours at equal preference
   const worked = shift(1, '08-16+2', [], { employees: [X] });
   const open = shift(2, '08-16', [want(X), want(Y)]);
   assert.deepEqual(
-    staff(autoAssign([worked, open], [X, Y], { strategy: 'balanced' }).shifts, 2),
+    staff(
+      autoAssign([worked, open], [X, Y], { strategy: 'balanced' }).shifts,
+      2,
+    ),
     ['y'],
   );
   assert.deepEqual(

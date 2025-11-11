@@ -45,7 +45,9 @@ export const scheduledHours = (shifts, range) => {
 const roundToTenth = (n) => Math.round(n * 10) / 10;
 
 export const workload = (email, shifts, now = new Date()) => {
-  const mine = shifts.filter((s) => (s.employees || []).some((e) => e.email === email));
+  const mine = shifts.filter((s) =>
+    (s.employees || []).some((e) => e.email === email),
+  );
   const month = {
     from: moment(now).startOf('month').toDate(),
     to: moment(now).endOf('month').toDate(),

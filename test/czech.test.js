@@ -13,7 +13,8 @@ test('2 to 4 take the few form', () => {
 });
 
 test('0 and 5+ take the other form', () => {
-  for (const n of [0, 5, 11, 21, 22, 100]) assert.equal(plural(n, forms), 'směn');
+  for (const n of [0, 5, 11, 21, 22, 100])
+    assert.equal(plural(n, forms), 'směn');
 });
 
 test('decimals (cs "many") fall back to the other form', () => {

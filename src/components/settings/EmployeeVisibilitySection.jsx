@@ -78,8 +78,7 @@ const EmployeeVisibilitySection = ({
       color='textSecondary'
       className={classes.footnote}
     >
-      Tato nastavení ovlivňují pouze pohled zaměstnance — vedoucí vždy
-      vidí vše.
+      Tato nastavení ovlivňují pouze pohled zaměstnance — vedoucí vždy vidí vše.
     </Typography>
   </SettingsSection>
 );

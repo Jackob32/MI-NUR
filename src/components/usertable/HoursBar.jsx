@@ -30,18 +30,14 @@ function HoursBar({ classes, contracted, scheduled }) {
     contracted > 0
       ? Math.min(100, Math.round((scheduled / contracted) * 100))
       : 0;
-  const color = pct >= 100 ? COLORS.red : pct >= 75 ? COLORS.amber : COLORS.green;
+  const color =
+    pct >= 100 ? COLORS.red : pct >= 75 ? COLORS.amber : COLORS.green;
   return (
     <div className={classes.root}>
       <div className={classes.labels}>
-        <span className={classes.contracted}>
-          {contracted} h
-        </span>
+        <span className={classes.contracted}>{contracted} h</span>
         {scheduled > 0 && (
-          <span
-            className={classes.scheduled}
-            title='Naplánováno tento týden'
-          >
+          <span className={classes.scheduled} title='Naplánováno tento týden'>
             {Math.round(scheduled)}h plán.
           </span>
         )}

@@ -22,33 +22,36 @@ const contentStyles = (theme) => ({
   message: { display: 'flex', alignItems: 'center' },
 });
 
-const VariantContent = withStyles(contentStyles)(
-  ({ classes, variant, message, onClose }) => {
-    const Icon = ICONS[variant];
-    return (
-      <SnackbarContent
-        className={classes[variant]}
-        aria-describedby='client-snackbar'
-        message={
-          <span id='client-snackbar' className={classes.message}>
-            <Icon className={classNames(classes.icon, classes.iconVariant)} />
-            {message}
-          </span>
-        }
-        action={[
-          <IconButton
-            key='close'
-            aria-label='Close'
-            color='inherit'
-            onClick={onClose}
-          >
-            <CloseIcon className={classes.icon} />
-          </IconButton>,
-        ]}
-      />
-    );
-  },
-);
+const VariantContent = withStyles(contentStyles)(({
+  classes,
+  variant,
+  message,
+  onClose,
+}) => {
+  const Icon = ICONS[variant];
+  return (
+    <SnackbarContent
+      className={classes[variant]}
+      aria-describedby='client-snackbar'
+      message={
+        <span id='client-snackbar' className={classes.message}>
+          <Icon className={classNames(classes.icon, classes.iconVariant)} />
+          {message}
+        </span>
+      }
+      action={[
+        <IconButton
+          key='close'
+          aria-label='Close'
+          color='inherit'
+          onClick={onClose}
+        >
+          <CloseIcon className={classes.icon} />
+        </IconButton>,
+      ]}
+    />
+  );
+});
 
 const NotifyContext = React.createContext(null);
 

@@ -104,13 +104,19 @@ const styles = (theme) => ({
     borderColor: COLORS.blue,
     color: COLORS.blue,
     background: alpha(COLORS.blue, 0.04),
-    '&:hover': { background: alpha(COLORS.blue, 0.1), borderColor: COLORS.blueDk },
+    '&:hover': {
+      background: alpha(COLORS.blue, 0.1),
+      borderColor: COLORS.blueDk,
+    },
   },
   demoBtnEmployee: {
     borderColor: COLORS.green,
     color: COLORS.green,
     background: alpha(COLORS.green, 0.04),
-    '&:hover': { background: alpha(COLORS.green, 0.1), borderColor: COLORS.greenDk },
+    '&:hover': {
+      background: alpha(COLORS.green, 0.1),
+      borderColor: COLORS.greenDk,
+    },
   },
   divider: {
     display: 'flex',
@@ -280,7 +286,11 @@ class Login extends React.Component {
                     aria-label='Zobrazit nebo skrýt heslo'
                     onClick={this.handleClickShowPassword}
                   >
-                    {this.state.showPassword ? <Visibility /> : <VisibilityOff />}
+                    {this.state.showPassword ? (
+                      <Visibility />
+                    ) : (
+                      <VisibilityOff />
+                    )}
                   </IconButton>
                 </InputAdornment>
               }

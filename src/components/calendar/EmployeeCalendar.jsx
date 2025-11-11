@@ -81,7 +81,9 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
     shifts.update({ ...stored, interests: next });
     closeDetail();
     notify.success(
-      level ? `Uloženo: ${levelById(level)?.label || level}` : 'Zájem byl odebrán',
+      level
+        ? `Uloženo: ${levelById(level)?.label || level}`
+        : 'Zájem byl odebrán',
     );
   };
 

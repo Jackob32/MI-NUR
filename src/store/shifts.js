@@ -30,7 +30,9 @@ export function createShiftsStore({ storage, seed }) {
     add(drafts) {
       store.set((list) => {
         const next = [...list];
-        drafts.forEach((draft) => next.push({ ...draft, id: nextShiftId(next) }));
+        drafts.forEach((draft) =>
+          next.push({ ...draft, id: nextShiftId(next) }),
+        );
         return next;
       });
     },

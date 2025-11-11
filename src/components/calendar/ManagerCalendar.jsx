@@ -87,7 +87,12 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
 
   const copyToNextWeek = (draft) => {
     shifts.add([
-      { ...shiftByWeeks(draft, 1), employees: [], interests: [], locked: false },
+      {
+        ...shiftByWeeks(draft, 1),
+        employees: [],
+        interests: [],
+        locked: false,
+      },
     ]);
     closeEditor();
     notify.success('Směna zkopírována na příští týden');

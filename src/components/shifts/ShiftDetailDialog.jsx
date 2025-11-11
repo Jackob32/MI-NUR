@@ -84,9 +84,7 @@ const ShiftDetailDialog = ({
     <Dialog open={Boolean(shift)} onClose={onClose} maxWidth='sm' fullWidth>
       <DialogTitle>
         {shown.title}
-        {shown.locked && (
-          <Lock className={classes.lockIcon} />
-        )}
+        {shown.locked && <Lock className={classes.lockIcon} />}
       </DialogTitle>
       <DialogContent>
         <div className={classes.facts}>
@@ -150,7 +148,9 @@ const ShiftDetailDialog = ({
                 <span
                   key={emp.email}
                   className={
-                    isMe(emp) ? `${classes.chip} ${classes.mineChip}` : classes.chip
+                    isMe(emp)
+                      ? `${classes.chip} ${classes.mineChip}`
+                      : classes.chip
                   }
                 >
                   {emp.firstname} {emp.lastname}

@@ -28,6 +28,8 @@ export const withStore = (store, propName) => (Component) =>
     }
 
     render() {
-      return <Component {...this.props} {...{ [propName]: this.state.value }} />;
+      return (
+        <Component {...this.props} {...{ [propName]: this.state.value }} />
+      );
     }
   };

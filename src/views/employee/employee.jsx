@@ -47,7 +47,11 @@ class Employee extends React.Component {
               exact
               render={(props) => (
                 // key: a fresh calendar and stats for each user
-                <Home {...props} key={navData.login.email} user={navData.login} />
+                <Home
+                  {...props}
+                  key={navData.login.email}
+                  user={navData.login}
+                />
               )}
             />
             <Route

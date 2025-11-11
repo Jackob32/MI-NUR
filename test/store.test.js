@@ -107,7 +107,11 @@ const mk = (id, extra = {}) => ({
   ...extra,
 });
 
-const draft = (title) => ({ title, start: new Date(2026, 1, 1), end: new Date(2026, 1, 2) });
+const draft = (title) => ({
+  title,
+  start: new Date(2026, 1, 1),
+  end: new Date(2026, 1, 2),
+});
 
 const savedPayload = JSON.stringify([
   {
@@ -120,9 +124,19 @@ const savedPayload = JSON.stringify([
     locked: true,
     color: '#ff0000',
     employees: [
-      { id: 1, firstname: 'Jan', lastname: 'Novák', email: 'jan@x.cz', worktime: 40, type: 'employee', phone: '123' },
+      {
+        id: 1,
+        firstname: 'Jan',
+        lastname: 'Novák',
+        email: 'jan@x.cz',
+        worktime: 40,
+        type: 'employee',
+        phone: '123',
+      },
     ],
-    interests: [{ email: 'eva@x.cz', firstname: 'Eva', lastname: 'K', level: 'want' }],
+    interests: [
+      { email: 'eva@x.cz', firstname: 'Eva', lastname: 'K', level: 'want' },
+    ],
   },
 ]);
 
@@ -148,7 +162,10 @@ test('shifts: saves start/end as ISO strings under the v2 key', () => {
 
 test('shifts: empty storage seeds, and non-array stored values fall back to the seed', () => {
   const seed = [mk(0)];
-  assert.deepEqual(createShiftsStore({ storage: memoryStorage(), seed }).get(), seed);
+  assert.deepEqual(
+    createShiftsStore({ storage: memoryStorage(), seed }).get(),
+    seed,
+  );
   for (const bad of ['null', '5', '{"a":1}']) {
     const storage = memoryStorage({ shifts_events_v2: bad });
     assert.deepEqual(createShiftsStore({ storage, seed }).get(), seed, bad);
@@ -170,20 +187,35 @@ test('shifts: add assigns fresh ids, never reusing one after a reload', () => {
   const storage = memoryStorage();
   const first = createShiftsStore({ storage, seed: [mk(0), mk(1)] });
   first.add([draft('a'), draft('b')]);
-  assert.deepEqual(first.get().map((s) => s.id), [0, 1, 2, 3]);
+  assert.deepEqual(
+    first.get().map((s) => s.id),
+    [0, 1, 2, 3],
+  );
   const reloaded = createShiftsStore({ storage, seed: [] });
   reloaded.add([draft('c')]);
-  assert.deepEqual(reloaded.get().map((s) => s.id), [0, 1, 2, 3, 4]);
+  assert.deepEqual(
+    reloaded.get().map((s) => s.id),
+    [0, 1, 2, 3, 4],
+  );
 });
 
 test('shifts: update replaces by id', () => {
-  const store = createShiftsStore({ storage: memoryStorage(), seed: [mk(0), mk(1)] });
+  const store = createShiftsStore({
+    storage: memoryStorage(),
+    seed: [mk(0), mk(1)],
+  });
   store.update({ ...mk(1), title: 'Changed' });
-  assert.deepEqual(store.get().map((s) => s.title), ['Shift 0', 'Changed']);
+  assert.deepEqual(
+    store.get().map((s) => s.title),
+    ['Shift 0', 'Changed'],
+  );
 });
 
 test('shifts: move matches by id even when given a display copy', () => {
-  const store = createShiftsStore({ storage: memoryStorage(), seed: [mk(0), mk(1)] });
+  const store = createShiftsStore({
+    storage: memoryStorage(),
+    seed: [mk(0), mk(1)],
+  });
   const displayCopy = { ...store.get()[0] };
   const start = new Date(2026, 2, 1);
   store.move(displayCopy.id, { start });
@@ -194,7 +226,10 @@ test('shifts: move matches by id even when given a display copy', () => {
 test('shifts: replace sets the whole list', () => {
   const store = createShiftsStore({ storage: memoryStorage(), seed: [mk(0)] });
   store.replace([mk(5), mk(6)]);
-  assert.deepEqual(store.get().map((s) => s.id), [5, 6]);
+  assert.deepEqual(
+    store.get().map((s) => s.id),
+    [5, 6],
+  );
 });
 
 test('shifts: restore after remove keeps the original index and later edits', () => {
@@ -204,10 +239,16 @@ test('shifts: restore after remove keeps the original index and later edits', ()
   });
   const a = store.get()[1];
   const { restore } = store.remove(a.id);
-  assert.deepEqual(store.get().map((s) => s.id), [0, 2]);
+  assert.deepEqual(
+    store.get().map((s) => s.id),
+    [0, 2],
+  );
   store.update({ ...mk(2), title: 'Edited B' });
   restore();
-  assert.deepEqual(store.get().map((s) => s.id), [0, 1, 2]);
+  assert.deepEqual(
+    store.get().map((s) => s.id),
+    [0, 1, 2],
+  );
   assert.equal(store.get()[1], a);
   assert.equal(store.get()[2].title, 'Edited B');
 });
@@ -220,8 +261,16 @@ test('shifts: invalid entries are dropped, all-invalid payloads fall back to the
       storage: memoryStorage({ shifts_events_v2: JSON.stringify(entries) }),
       seed,
     }).get();
-  const mixed = load([null, { id: 'x', start: valid.start, end: valid.end }, { ...valid, end: 'nope' }, valid]);
-  assert.deepEqual(mixed.map((s) => s.id), [3]);
+  const mixed = load([
+    null,
+    { id: 'x', start: valid.start, end: valid.end },
+    { ...valid, end: 'nope' },
+    valid,
+  ]);
+  assert.deepEqual(
+    mixed.map((s) => s.id),
+    [3],
+  );
   assert.deepEqual(load([null, { id: 'x' }]), seed);
   assert.deepEqual(load([{ id: 1, start: null, end: null }]), seed);
   assert.deepEqual(load([]), []);
@@ -237,19 +286,31 @@ test('shifts: removing an unknown id is a no-op and its restore does nothing', (
 });
 
 test('shifts: calling restore twice does not duplicate the shift', () => {
-  const store = createShiftsStore({ storage: memoryStorage(), seed: [mk(0), mk(1)] });
+  const store = createShiftsStore({
+    storage: memoryStorage(),
+    seed: [mk(0), mk(1)],
+  });
   const { restore } = store.remove(0);
   restore();
   restore();
-  assert.deepEqual(store.get().map((s) => s.id), [0, 1]);
+  assert.deepEqual(
+    store.get().map((s) => s.id),
+    [0, 1],
+  );
 });
 
 test('shifts: restore clamps the index when the list shrank meanwhile', () => {
-  const store = createShiftsStore({ storage: memoryStorage(), seed: [mk(0), mk(1), mk(2)] });
+  const store = createShiftsStore({
+    storage: memoryStorage(),
+    seed: [mk(0), mk(1), mk(2)],
+  });
   const { restore } = store.remove(2);
   store.remove(1);
   restore();
-  assert.deepEqual(store.get().map((s) => s.id), [0, 2]);
+  assert.deepEqual(
+    store.get().map((s) => s.id),
+    [0, 2],
+  );
 });
 
 const user = (id, firstname) => ({
@@ -269,7 +330,10 @@ test('users: upsert inserts a new user and replaces an existing one by id', () =
   });
   store.upsert(user(3, 'C'));
   store.upsert(user(1, 'A2'));
-  assert.deepEqual(store.get().map((x) => x.firstname), ['A2', 'B', 'C']);
+  assert.deepEqual(
+    store.get().map((x) => x.firstname),
+    ['A2', 'B', 'C'],
+  );
 });
 
 test('users: restore re-inserts at the original index and keeps later edits', () => {
@@ -278,17 +342,26 @@ test('users: restore re-inserts at the original index and keeps later edits', ()
     seed: [user(1, 'A'), user(2, 'B'), user(3, 'C')],
   });
   const { restore } = store.remove(2);
-  assert.deepEqual(store.get().map((x) => x.id), [1, 3]);
+  assert.deepEqual(
+    store.get().map((x) => x.id),
+    [1, 3],
+  );
   store.upsert(user(3, 'C2'));
   restore();
-  assert.deepEqual(store.get().map((x) => x.firstname), ['A', 'B', 'C2']);
+  assert.deepEqual(
+    store.get().map((x) => x.firstname),
+    ['A', 'B', 'C2'],
+  );
 });
 
 test('users: changes persist under the v2 key', () => {
   const storage = memoryStorage();
   const store = createUsersStore({ storage, seed: [user(1, 'A')] });
   store.upsert(user(2, 'B'));
-  assert.deepEqual(JSON.parse(storage.data.shifts_users_v2).map((x) => x.id), [1, 2]);
+  assert.deepEqual(
+    JSON.parse(storage.data.shifts_users_v2).map((x) => x.id),
+    [1, 2],
+  );
 });
 
 test('users: invalid entries are dropped, all-invalid falls back, empty stays empty', () => {
@@ -337,5 +410,7 @@ test('users: known lists stored users first, so edits win and deleted seed peopl
 
 test('employeeOptions maps users to select options', () => {
   const user = { id: 1, firstname: 'Jan', lastname: 'Novák' };
-  assert.deepEqual(employeeOptions([user]), [{ value: user, label: 'Jan Novák' }]);
+  assert.deepEqual(employeeOptions([user]), [
+    { value: user, label: 'Jan Novák' },
+  ]);
 });

@@ -37,7 +37,9 @@ class Home extends React.Component {
     const { classes, settings } = this.props;
     const { filter } = this.state;
     // past only narrows the other groups, so it cannot stand alone
-    const noneSelected = ![filter.mine, filter.open, filter.booked].some(Boolean);
+    const noneSelected = ![filter.mine, filter.open, filter.booked].some(
+      Boolean,
+    );
 
     const { interestMode } = settings;
 
@@ -49,7 +51,11 @@ class Home extends React.Component {
     return (
       <div className={classes.pageRoot}>
         <div className={classes.statRow}>
-          <StatCard label='Moje směny' value={totalShifts} color={COLORS.blue} />
+          <StatCard
+            label='Moje směny'
+            value={totalShifts}
+            color={COLORS.blue}
+          />
           <StatCard
             label='Hodiny tento týden'
             value={`${weekHours} h`}

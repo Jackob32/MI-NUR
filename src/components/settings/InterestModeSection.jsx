@@ -44,9 +44,7 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
       label={
         <span>
           <strong>Režim zájmu</strong>
-          {
-            ' — zaměstnanci vyjadřují zájem, vedoucí (nebo systém) přiřazuje'
-          }
+          {' — zaměstnanci vyjadřují zájem, vedoucí (nebo systém) přiřazuje'}
         </span>
       }
     />
@@ -55,21 +53,16 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
       color='textSecondary'
       className={classes.intro}
     >
-      Pokud je zapnuto, zaměstnanci se nemohou ke směně přihlásit přímo.
-      Místo toho vyjadřují zájem pomocí 5 úrovní:{' '}
-      <strong>Chci tuto směnu</strong>, <strong>Mohu vzít</strong>,{' '}
-      <strong>Jsem k dispozici</strong>, <strong>Raději ne</strong> nebo{' '}
-      <strong>Nemohu</strong>. Vedoucí pak může přiřadit zaměstnance
-      ručně nebo pomocí automatického přiřazení (automatika přiřazuje
-      pouze první tři úrovně).
+      Pokud je zapnuto, zaměstnanci se nemohou ke směně přihlásit přímo. Místo
+      toho vyjadřují zájem pomocí 5 úrovní: <strong>Chci tuto směnu</strong>,{' '}
+      <strong>Mohu vzít</strong>, <strong>Jsem k dispozici</strong>,{' '}
+      <strong>Raději ne</strong> nebo <strong>Nemohu</strong>. Vedoucí pak může
+      přiřadit zaměstnance ručně nebo pomocí automatického přiřazení (automatika
+      přiřazuje pouze první tři úrovně).
     </Typography>
 
     <div className={classes.algorithms}>
-      <Typography
-        variant='subtitle2'
-        color='textSecondary'
-        gutterBottom
-      >
+      <Typography variant='subtitle2' color='textSecondary' gutterBottom>
         Algoritmy automatického přiřazení
       </Typography>
       <div className={classes.algorithmList}>
@@ -81,11 +74,10 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
             MRV – Nejdříve nejtěžší ★ Doporučeno
           </Typography>
           <Typography variant='caption' color='textSecondary'>
-            Analyzuje všechny směny najednou. Nejdříve obsadí směny,
-            které mají nejméně dostupných zaměstnanců vzhledem k jejich
-            kapacitě (nejmenší „prostor pro chybu"). Zabraňuje situaci,
-            kdy snadné směny „ukradnou" zaměstnance těžkým. Zároveň
-            vyvažuje hodiny napříč zaměstnanci.
+            Analyzuje všechny směny najednou. Nejdříve obsadí směny, které mají
+            nejméně dostupných zaměstnanců vzhledem k jejich kapacitě (nejmenší
+            „prostor pro chybu"). Zabraňuje situaci, kdy snadné směny „ukradnou"
+            zaměstnance těžkým. Zároveň vyvažuje hodiny napříč zaměstnanci.
           </Typography>
         </div>
         <div className={classes.card}>
@@ -93,9 +85,9 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
             Greedy
           </Typography>
           <Typography variant='caption' color='textSecondary'>
-            Pořadí: Chci → Mohu vzít → Jsem k dispozici. Ignoruje
-            „Raději ne" a „Nemohu". Vyplňuje směny v chronologickém
-            pořadí bez ohledu na obtížnost obsazení.
+            Pořadí: Chci → Mohu vzít → Jsem k dispozici. Ignoruje „Raději ne" a
+            „Nemohu". Vyplňuje směny v chronologickém pořadí bez ohledu na
+            obtížnost obsazení.
           </Typography>
         </div>
         <div className={classes.card}>
@@ -103,9 +95,9 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
             Rovnoměrné rozdělení
           </Typography>
           <Typography variant='caption' color='textSecondary'>
-            Minimalizuje rozdíly v naplánovaných hodinách. Zaměstnancům
-            s nejméně hodinami jsou dávány přednostní přiřazení (při
-            stejné úrovni zájmu). Vyplňuje chronologicky.
+            Minimalizuje rozdíly v naplánovaných hodinách. Zaměstnancům s
+            nejméně hodinami jsou dávány přednostní přiřazení (při stejné úrovni
+            zájmu). Vyplňuje chronologicky.
           </Typography>
         </div>
       </div>

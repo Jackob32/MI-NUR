@@ -92,9 +92,7 @@ const InterestRow = ({ classes, interest, isAssigned, onAssign }) => {
         {level?.label || interest.level}
       </span>
       {isAssigned ? (
-        <span className={classes.assigned}>
-          ✓ Přiřazen
-        </span>
+        <span className={classes.assigned}>✓ Přiřazen</span>
       ) : isEligible(interest.level) ? (
         <Button
           size='small'

@@ -164,11 +164,36 @@ const ManagerActions = ({ classes, date, view }) => {
   return (
     <div className={classes.root}>
       <div className={classes.stats}>
-        <StatCard label='Celkem' value={allShifts.length} color={COLORS.ink2} minWidth={80} />
-        <StatCard label='Neobsazené' value={tally('empty')} color={STATUS.empty} minWidth={80} />
-        <StatCard label='Částečně' value={tally('partial')} color={STATUS.partial} minWidth={80} />
-        <StatCard label='Plně' value={tally('full', 'over')} color={STATUS.full} minWidth={80} />
-        <StatCard label='Obsazenost' value={`${fillRate}%`} color={COLORS.blue} minWidth={80} />
+        <StatCard
+          label='Celkem'
+          value={allShifts.length}
+          color={COLORS.ink2}
+          minWidth={80}
+        />
+        <StatCard
+          label='Neobsazené'
+          value={tally('empty')}
+          color={STATUS.empty}
+          minWidth={80}
+        />
+        <StatCard
+          label='Částečně'
+          value={tally('partial')}
+          color={STATUS.partial}
+          minWidth={80}
+        />
+        <StatCard
+          label='Plně'
+          value={tally('full', 'over')}
+          color={STATUS.full}
+          minWidth={80}
+        />
+        <StatCard
+          label='Obsazenost'
+          value={`${fillRate}%`}
+          color={COLORS.blue}
+          minWidth={80}
+        />
       </div>
 
       <div className={classes.actions}>
