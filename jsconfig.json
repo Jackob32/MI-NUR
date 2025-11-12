@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "maxNodeModuleJsDepth": 0,
+    "types": []
+  },
+  "include": ["src/domain", "src/store"],
+  "exclude": ["src/store/app.js", "src/store/react.jsx"]
+}

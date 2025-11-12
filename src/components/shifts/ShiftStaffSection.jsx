@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
@@ -91,7 +91,10 @@ const ShiftStaffSection = ({ classes, draft, setDraft }) => {
 
 ShiftStaffSection.propTypes = {
   classes: PropTypes.object.isRequired,
-  draft: PropTypes.shape({ employees: PropTypes.array.isRequired }).isRequired,
+  draft: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    employees: PropTypes.array.isRequired,
+  }).isRequired,
   setDraft: PropTypes.func.isRequired,
 };
 

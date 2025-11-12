@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import moment from 'moment';
 import Button from '@material-ui/core/Button';

@@ -13,8 +13,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "format": "prettier --write src test",
-    "format:check": "prettier --check src test"
+    "format": "prettier --write src test eslint.config.js jsconfig.json",
+    "format:check": "prettier --check src test eslint.config.js jsconfig.json",
+    "lint": "eslint src test eslint.config.js vite.config.mjs",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "dependencies": {
     "@material-ui/core": "3.9.4",
@@ -30,8 +32,14 @@
     "react-select": "^2.4.4"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@vitejs/plugin-react": "^5.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
     "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
     "vite": "^7.3.0"
   },
   "pnpm": {

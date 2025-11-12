@@ -439,16 +439,16 @@ Apply the [Naming](#naming) table inside these files.
 
 ### Task 13: Tooling
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `package.json`, `pnpm-lock.yaml`, `.prettierrc`, `.prettierignore`, `.gitattributes`, `eslint.config.js`, `jsconfig.json`, `.github/workflows/deploy.yml`, `src/domain/**`, `src/store/**`, then `src/**` for the formatting pass only
 - **verify:** `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
 - **max_attempts:** 2
 
 - [x] **Step 1: Line endings.** Add `.gitattributes` with `* text=auto eol=lf`, then hand over. The user runs `git add --renormalize .` and commits the line-ending change on its own; agents never stage. Done: the index was already all LF (`git ls-files --eol`: 80 i/lf, 2 binary), so renormalize changes no content and `.gitattributes` is committed alone.
 - [x] **Step 2: Formatting.** Add the devDependency `prettier` and the scripts `format` / `format:check`. Run `pnpm format` once; formatting-only, reviewed on its own.
-- [ ] **Step 3: Lint.** Add the devDependencies `eslint`, `eslint-plugin-react` and `eslint-plugin-react-hooks`, and an `eslint.config.js` flat config: recommended rules plus `react-hooks/rules-of-hooks: error` and `exhaustive-deps: error`. Script: `lint`.
-- [ ] **Step 4: Type checks.** Add the devDependency `typescript`, and a `jsconfig.json` with `checkJs`, `strict` and `noEmit`, including `src/domain` and `src/store` only. Add JSDoc `@typedef` for `Shift`, `User`, `Interest` and `Level` in `src/domain/types.js`. Script: `typecheck`.
-- [ ] **Step 5: CI.** Run `format:check`, `lint` and `typecheck` before `test`.
+- [x] **Step 3: Lint.** Add the devDependencies `eslint`, `eslint-plugin-react` and `eslint-plugin-react-hooks`, and an `eslint.config.js` flat config: recommended rules plus `react-hooks/rules-of-hooks: error` and `exhaustive-deps: error`. Script: `lint`. Also `@eslint/js` and `globals`: under pnpm the flat config can only import declared packages.
+- [x] **Step 4: Type checks.** Add the devDependency `typescript`, and a `jsconfig.json` with `checkJs`, `strict` and `noEmit`, including `src/domain` and `src/store` only. Add JSDoc `@typedef` for `Shift`, `User`, `Interest` and `Level` in `src/domain/types.js`. Script: `typecheck`. Excluded: `src/store/app.js` (pulls in `seed.js`) and `src/store/react.jsx` (React 17 ships no types; `@types/react` is not a dependency). `maxNodeModuleJsDepth: 0` and `types: []` make a clean install check exactly the same files.
+- [x] **Step 5: CI.** Run `format:check`, `lint` and `typecheck` before `test`.
 - [ ] **Step 6:** Stop for review.
 
 ### Task 14: Identity by id (storage v3)

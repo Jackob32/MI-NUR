@@ -1,6 +1,8 @@
+/** @import { Interest, InterestLevel } from './types.js' */
+
 // rank null = never auto-assigned; the order here is the order shown in the UI
 export const INTEREST_LEVELS = Object.freeze(
-  [
+  /** @satisfies {InterestLevel[]} */ ([
     {
       id: 'want',
       label: 'Chci tuto směnu',
@@ -8,7 +10,13 @@ export const INTEREST_LEVELS = Object.freeze(
       color: '#059669',
       rank: 1,
     },
-    { id: 'can', label: 'Mohu vzít', symbol: '↑', color: '#0284C7', rank: 2 },
+    {
+      id: 'can',
+      label: 'Mohu vzít',
+      symbol: '↑',
+      color: '#0284C7',
+      rank: 2,
+    },
     {
       id: 'available',
       label: 'Jsem k dispozici',
@@ -30,15 +38,22 @@ export const INTEREST_LEVELS = Object.freeze(
       color: '#DC2626',
       rank: null,
     },
-  ].map(Object.freeze),
+  ]).map((l) => Object.freeze(l)),
 );
 
+/** @param {string} id */
 export const levelById = (id) => INTEREST_LEVELS.find((l) => l.id === id);
 
+/** @param {string} id */
 export const isEligible = (id) => levelById(id)?.rank != null;
 
+/** @param {string} id */
 const rankOf = (id) => levelById(id)?.rank ?? Infinity;
 
+/**
+ * @param {Interest} a
+ * @param {Interest} b
+ */
 export const byPreference = (a, b) => {
   const ra = rankOf(a.level);
   const rb = rankOf(b.level);

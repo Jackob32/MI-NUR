@@ -1,4 +1,3 @@
-import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { createHashHistory } from 'history';
 import { Route, Router, Switch } from 'react-router-dom';

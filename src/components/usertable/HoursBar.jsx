@@ -1,4 +1,4 @@
-import React from 'react';
+import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
 import { COLORS } from '../../constants/colors';
 
@@ -51,5 +51,11 @@ function HoursBar({ classes, contracted, scheduled }) {
     </div>
   );
 }
+
+HoursBar.propTypes = {
+  classes: PropTypes.object.isRequired,
+  contracted: PropTypes.number.isRequired,
+  scheduled: PropTypes.number.isRequired,
+};
 
 export default withStyles(styles)(HoursBar);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import BigCalendar from 'react-big-calendar';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
@@ -33,6 +33,13 @@ const ShiftAgenda = ({ event }) => (
     )}
   </span>
 );
+
+ShiftAgenda.propTypes = {
+  event: PropTypes.shape({
+    title: PropTypes.string,
+    note: PropTypes.string,
+  }).isRequired,
+};
 
 const COMPONENTS = {
   event: Event,

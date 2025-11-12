@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
 import Lock from '@material-ui/icons/Lock';
@@ -131,6 +130,13 @@ function InterestChip({ classes, level, count, light }) {
   );
 }
 
+InterestChip.propTypes = {
+  classes: PropTypes.object.isRequired,
+  level: PropTypes.string.isRequired,
+  count: PropTypes.number.isRequired,
+  light: PropTypes.bool.isRequired,
+};
+
 function Event({ classes, event }) {
   const filled = event.employees.length;
   const cap = event.capacity;
@@ -241,6 +247,9 @@ Event.propTypes = {
     note: PropTypes.string,
     locked: PropTypes.bool,
     interests: PropTypes.array,
+    _showCapacity: PropTypes.bool,
+    _mine: PropTypes.bool,
+    _myLevel: PropTypes.string,
   }).isRequired,
 };
 

@@ -1,7 +1,7 @@
 import { createMuiTheme } from '@material-ui/core/styles';
 import { COLORS as G, alpha } from './constants/colors';
 
-const R = 8; /* global border-radius in px */
+const R = 8; // global border-radius in px
 
 const theme = createMuiTheme({
   palette: {

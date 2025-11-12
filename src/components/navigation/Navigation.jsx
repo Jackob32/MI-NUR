@@ -268,6 +268,7 @@ Navigation.propTypes = {
     login: PropTypes.shape({
       firstname: PropTypes.string.isRequired,
       lastname: PropTypes.string.isRequired,
+      email: PropTypes.string.isRequired,
     }).isRequired,
     logout: PropTypes.string.isRequired,
   }).isRequired,

@@ -1,4 +1,4 @@
-import React from 'react';
+import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
 import { COLORS, alpha } from '../../constants/colors';
 
@@ -35,5 +35,10 @@ function RoleBadge({ classes, type }) {
     </span>
   );
 }
+
+RoleBadge.propTypes = {
+  classes: PropTypes.object.isRequired,
+  type: PropTypes.string.isRequired,
+};
 
 export default withStyles(styles)(RoleBadge);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import Typography from '@material-ui/core/Typography';
 import ConfirmDialog from '../shifts/ConfirmDialog';
@@ -189,8 +189,8 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
         onConfirm={confirmDelete}
         onCancel={() => setConfirmDeleteOpen(false)}
       >
-        Opravdu chcete smazat směnu „{deleteTarget?.title}"? Tuto akci lze
-        vrátit pomocí tlačítka „Vrátit zpět".
+        Opravdu chcete smazat směnu „{deleteTarget?.title}“? Tuto akci lze
+        vrátit pomocí tlačítka „Vrátit zpět“.
       </ConfirmDialog>
 
       <CreateShiftDialog

@@ -314,7 +314,7 @@ class Usermanager extends React.Component {
           <DialogContent>
             <DialogContentText>
               Opravdu chcete smazat tohoto uživatele? Akci lze vrátit tlačítkem
-              „Vrátit zpět".
+              „Vrátit zpět“.
             </DialogContentText>
           </DialogContent>
           <DialogActions>

@@ -4,7 +4,7 @@ const SESSION_KEY = 'shifts_session_v1';
 export function getSessionEmail() {
   try {
     return localStorage.getItem(SESSION_KEY);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -13,7 +13,7 @@ export function setSessionEmail(email) {
   try {
     if (email) localStorage.setItem(SESSION_KEY, email);
     else localStorage.removeItem(SESSION_KEY);
-  } catch (e) {
+  } catch {
     /* storage unavailable: the demo falls back to the default users */
   }
 }

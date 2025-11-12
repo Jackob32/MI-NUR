@@ -1,14 +1,37 @@
+/**
+ * @template T
+ * @typedef {object} Store
+ * @property {() => T} get
+ * @property {(next: T | ((value: T) => T)) => void} set
+ * @property {(listener: (value: T) => void) => () => void} subscribe
+ */
+
+/** @returns {Storage | undefined} */
 const defaultStorage = () => {
   try {
     return globalThis.localStorage;
-  } catch (e) {
+  } catch {
     return undefined;
   }
 };
 
+/**
+ * @param {unknown} v
+ * @returns {v is Record<string, unknown>}
+ */
 const isPlainObject = (v) =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/**
+ * @template T
+ * @param {object} options
+ * @param {string} options.key
+ * @param {T} options.initial
+ * @param {(stored: unknown) => T} [options.load]
+ * @param {(value: T) => unknown} [options.save]
+ * @param {Storage} [options.storage]
+ * @returns {Store<T>}
+ */
 // Storage failures (quota, private mode, bad JSON) must never break the UI,
 // so every access degrades to the in-memory value.
 export function createStore({
@@ -20,16 +43,18 @@ export function createStore({
 }) {
   const revive =
     load ||
-    ((stored) => {
-      if (!isPlainObject(initial)) return stored;
-      return isPlainObject(stored) ? { ...initial, ...stored } : initial;
-    });
+    /** @type {(stored: unknown) => T} */ (
+      (stored) => {
+        if (!isPlainObject(initial)) return stored;
+        return isPlainObject(stored) ? { ...initial, ...stored } : initial;
+      }
+    );
 
   const read = () => {
     try {
       const raw = storage && storage.getItem(key);
       return raw ? revive(JSON.parse(raw)) : initial;
-    } catch (e) {
+    } catch {
       return initial;
     }
   };
@@ -40,10 +65,13 @@ export function createStore({
   return {
     get: () => value,
     set(next) {
-      value = typeof next === 'function' ? next(value) : next;
+      value =
+        typeof next === 'function'
+          ? /** @type {(value: T) => T} */ (next)(value)
+          : next;
       try {
         if (storage) storage.setItem(key, JSON.stringify(save(value)));
-      } catch (e) {
+      } catch {
         /* ignore */
       }
       listeners.forEach((listener) => listener(value));

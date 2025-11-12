@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
 import { withStyles } from '@material-ui/core/styles';
@@ -231,6 +230,10 @@ const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
 ShiftInterestsPanel.propTypes = {
   classes: PropTypes.object.isRequired,
   draft: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    // a string while the capacity field is being edited
+    capacity: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    locked: PropTypes.bool,
     employees: PropTypes.array.isRequired,
     interests: PropTypes.array,
   }).isRequired,

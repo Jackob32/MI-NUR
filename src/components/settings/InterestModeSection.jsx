@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import Typography from '@material-ui/core/Typography';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
@@ -76,7 +75,7 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
           <Typography variant='caption' color='textSecondary'>
             Analyzuje všechny směny najednou. Nejdříve obsadí směny, které mají
             nejméně dostupných zaměstnanců vzhledem k jejich kapacitě (nejmenší
-            „prostor pro chybu"). Zabraňuje situaci, kdy snadné směny „ukradnou"
+            „prostor pro chybu“). Zabraňuje situaci, kdy snadné směny „ukradnou“
             zaměstnance těžkým. Zároveň vyvažuje hodiny napříč zaměstnanci.
           </Typography>
         </div>
@@ -85,8 +84,8 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
             Greedy
           </Typography>
           <Typography variant='caption' color='textSecondary'>
-            Pořadí: Chci → Mohu vzít → Jsem k dispozici. Ignoruje „Raději ne" a
-            „Nemohu". Vyplňuje směny v chronologickém pořadí bez ohledu na
+            Pořadí: Chci → Mohu vzít → Jsem k dispozici. Ignoruje „Raději ne“ a
+            „Nemohu“. Vyplňuje směny v chronologickém pořadí bez ohledu na
             obtížnost obsazení.
           </Typography>
         </div>

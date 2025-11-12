@@ -1,4 +1,4 @@
-import React from 'react';
+import PropTypes from 'prop-types';
 import TableRow from '@material-ui/core/TableRow';
 import TableCell from '@material-ui/core/TableCell';
 import Tooltip from '@material-ui/core/Tooltip';
@@ -65,3 +65,19 @@ export default function UserRow({
     </TableRow>
   );
 }
+
+UserRow.propTypes = {
+  row: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    firstname: PropTypes.string,
+    lastname: PropTypes.string,
+    type: PropTypes.string,
+    worktime: PropTypes.number,
+    email: PropTypes.string,
+  }).isRequired,
+  compact: PropTypes.bool.isRequired,
+  scheduledHours: PropTypes.object.isRequired,
+  onEdit: PropTypes.func,
+  onDelete: PropTypes.func.isRequired,
+  classes: PropTypes.object.isRequired,
+};
