@@ -10,103 +10,95 @@ const users = [
     id: 0,
     firstname: 'Pepa',
     lastname: 'Novák',
-    worktime: 40,
     email: 'pepa.novak@gmail.com',
     phone: '+420721001001',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 40,
   },
   {
     id: 1,
     firstname: 'Filip',
     lastname: 'Dobře',
-    worktime: 20,
     email: 'filip.dobre@gmail.com',
     phone: '+420721001002',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 20,
   },
   {
     id: 2,
     firstname: 'Tomáš',
     lastname: 'Chrian',
-    worktime: 30,
     email: 'tomas.chrian@gmail.com',
     phone: '+420721001003',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 30,
   },
   {
     id: 3,
     firstname: 'Honza',
     lastname: 'Správně',
-    worktime: 40,
     email: 'honza.spravne@gmail.com',
     phone: '+420721001004',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 40,
   },
   {
     id: 4,
     firstname: 'Ondra',
     lastname: 'Neposlecha',
-    worktime: 20,
     email: 'ondra.neposlecha@gmail.com',
     phone: '+420721001005',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 20,
   },
   {
     id: 5,
     firstname: 'Petr',
     lastname: 'Novakčič',
-    worktime: 30,
     email: 'petr.novakcic@gmail.com',
     phone: '+420721001006',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 30,
   },
   {
     id: 6,
     firstname: 'Lucie',
     lastname: 'Marková',
-    worktime: 20,
     email: 'lucie.markova@gmail.com',
     phone: '+420721001007',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 20,
   },
   {
     id: 7,
     firstname: 'Martin',
     lastname: 'Kovář',
-    worktime: 40,
     email: 'martin.kovar@gmail.com',
     phone: '+420721001008',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 40,
   },
   {
     id: 8,
     firstname: 'Jana',
     lastname: 'Horáková',
-    worktime: 30,
     email: 'jana.horakova@gmail.com',
     phone: '+420721001009',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 30,
   },
   {
     id: 9,
     firstname: 'Pavel',
     lastname: 'Šimánek',
-    worktime: 25,
     email: 'pavel.simanek@gmail.com',
     phone: '+420721001010',
-    type: 'employee',
+    role: 'employee',
+    weeklyHours: 25,
   },
 ];
 
-function i(userId, level) {
-  const u = users[userId];
-  return {
-    email: u.email,
-    firstname: u.firstname,
-    lastname: u.lastname,
-    level,
-  };
-}
+const i = (userId, level) => ({ userId, level });
 
 const events = [
   {
@@ -117,7 +109,7 @@ const events = [
     capacity: 3,
     note: '',
     locked: true,
-    employees: [users[0], users[2], users[5]],
+    staffIds: [0, 2, 5],
     interests: [],
   },
   {
@@ -128,7 +120,7 @@ const events = [
     capacity: 2,
     note: '',
     locked: true,
-    employees: [users[1], users[3]],
+    staffIds: [1, 3],
     interests: [],
   },
   {
@@ -139,7 +131,7 @@ const events = [
     capacity: 4,
     note: '',
     locked: true,
-    employees: [users[4], users[6], users[7], users[8]],
+    staffIds: [4, 6, 7, 8],
     interests: [],
   },
   {
@@ -150,7 +142,7 @@ const events = [
     capacity: 2,
     note: 'Noční příplatek',
     locked: true,
-    employees: [users[9], users[2]],
+    staffIds: [9, 2],
     interests: [],
   },
   {
@@ -161,7 +153,7 @@ const events = [
     capacity: 3,
     note: '',
     locked: false,
-    employees: [users[0], users[5], users[7]],
+    staffIds: [0, 5, 7],
     interests: [],
   },
   {
@@ -172,7 +164,7 @@ const events = [
     capacity: 3,
     note: 'Víkendový provoz',
     locked: false,
-    employees: [users[1], users[3]],
+    staffIds: [1, 3],
     interests: [],
   },
 
@@ -184,7 +176,7 @@ const events = [
     capacity: 2,
     note: 'Pouze 2 dostupní – MRV musí obsadit jako první',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [i(0, 'want'), i(1, 'can'), i(2, 'prefer_not'), i(3, 'cannot')],
   },
   {
@@ -195,7 +187,7 @@ const events = [
     capacity: 3,
     note: 'Stejný čas jako Tým A – soutěží o stejné zaměstnance',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(0, 'want'),
       i(1, 'want'),
@@ -213,7 +205,7 @@ const events = [
     capacity: 3,
     note: '',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(5, 'want'),
       i(6, 'want'),
@@ -230,7 +222,7 @@ const events = [
     capacity: 2,
     note: 'Kritická – pouze 1 zájemce na 2 místa',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(9, 'want'),
       i(4, 'prefer_not'),
@@ -246,7 +238,7 @@ const events = [
     capacity: 4,
     note: '',
     locked: false,
-    employees: [users[6]], // Lucie již přiřazena
+    staffIds: [6], // Lucie již přiřazena
     interests: [
       i(0, 'want'),
       i(2, 'want'),
@@ -263,7 +255,7 @@ const events = [
     capacity: 3,
     note: '',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(3, 'want'),
       i(7, 'want'),
@@ -282,7 +274,7 @@ const events = [
     capacity: 3,
     note: '',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(0, 'want'),
       i(1, 'want'),
@@ -299,7 +291,7 @@ const events = [
     capacity: 2,
     note: '',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(2, 'want'),
       i(3, 'can'),
@@ -316,7 +308,7 @@ const events = [
     capacity: 4,
     note: '',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(4, 'want'),
       i(6, 'want'),
@@ -336,7 +328,7 @@ const events = [
     capacity: 2,
     note: 'Noční příplatek',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(4, 'can'),
       i(9, 'can'),
@@ -353,7 +345,7 @@ const events = [
     capacity: 3,
     note: 'Víkendový příplatek 25 %',
     locked: false,
-    employees: [],
+    staffIds: [],
     interests: [
       i(0, 'want'),
       i(3, 'want'),

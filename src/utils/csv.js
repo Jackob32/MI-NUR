@@ -1,4 +1,6 @@
-export function exportShiftsToCSV(events) {
+import { staffOf } from '../domain/shift.js';
+
+export function exportShiftsToCSV(events, users) {
   const headers = [
     'ID',
     'Název',
@@ -15,7 +17,7 @@ export function exportShiftsToCSV(events) {
     new Date(e.start).toLocaleString('cs-CZ'),
     new Date(e.end).toLocaleString('cs-CZ'),
     e.capacity,
-    e.employees.length,
+    staffOf(e, users).length,
     e.locked ? 'Ano' : 'Ne',
     `"${(e.note || '').replace(/"/g, '""')}"`,
   ]);

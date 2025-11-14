@@ -8,6 +8,8 @@ import './Cal.css';
 import Toolbar from './Toolbar';
 import Event from './Event';
 import { shiftTileStyle } from '../shifts/tileStyle';
+import { useStore } from '../../store/react.jsx';
+import { users } from '../../store/app.js';
 
 const localizer = BigCalendar.momentLocalizer(moment);
 const DragAndDropCalendar = withDragAndDrop(BigCalendar);
@@ -56,6 +58,7 @@ export const initialView = () => (window.innerWidth < 600 ? 'day' : 'week');
  */
 const ShiftCalendar = ({ viewer, shifts, ...calendarProps }) => {
   const [defaultView] = useState(initialView);
+  const allUsers = useStore(users);
   const isManager = viewer === 'manager';
   const Calendar = isManager ? DragAndDropCalendar : BigCalendar;
   const managerProps = isManager && {
@@ -75,7 +78,7 @@ const ShiftCalendar = ({ viewer, shifts, ...calendarProps }) => {
       defaultDate={new Date()}
       style={{ height: '100vh' }}
       showMultiDayTimes
-      eventPropGetter={(shift) => shiftTileStyle(shift, viewer)}
+      eventPropGetter={(shift) => shiftTileStyle(shift, viewer, allUsers)}
       messages={MESSAGES}
       components={COMPONENTS}
       {...managerProps}

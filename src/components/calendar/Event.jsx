@@ -4,6 +4,9 @@ import Lock from '@material-ui/icons/Lock';
 import CheckCircle from '@material-ui/icons/CheckCircle';
 import { formatDuration } from '../../utils/date';
 import { levelById } from '../../domain/interest';
+import { interestsOf, staffOf } from '../../domain/shift';
+import { useStore } from '../../store/react.jsx';
+import { users } from '../../store/app.js';
 import { COLORS, alpha, mix } from '../../constants/colors';
 
 const styles = {
@@ -138,11 +141,12 @@ InterestChip.propTypes = {
 };
 
 function Event({ classes, event }) {
-  const filled = event.employees.length;
+  const allUsers = useStore(users);
+  const filled = staffOf(event, allUsers).length;
   const cap = event.capacity;
   const duration = formatDuration(event.start, event.end);
   const hasMeta = duration || event.note;
-  const interests = event.interests || [];
+  const interests = interestsOf(event, allUsers);
 
   const counts = {
     want: interests.filter((i) => i.level === 'want').length,
@@ -156,7 +160,7 @@ function Event({ classes, event }) {
   const hasUnassignedPositive = interests.some(
     (i) =>
       (i.level === 'want' || i.level === 'can') &&
-      !event.employees.some((e) => e.email === i.email),
+      !event.staffIds.includes(i.user.id),
   );
 
   const showCapacity = event._showCapacity !== false;
@@ -239,14 +243,14 @@ function Event({ classes, event }) {
 Event.propTypes = {
   classes: PropTypes.object.isRequired,
   event: PropTypes.shape({
-    employees: PropTypes.array.isRequired,
+    staffIds: PropTypes.arrayOf(PropTypes.number).isRequired,
     capacity: PropTypes.number.isRequired,
     start: PropTypes.instanceOf(Date).isRequired,
     end: PropTypes.instanceOf(Date).isRequired,
     title: PropTypes.string,
     note: PropTypes.string,
     locked: PropTypes.bool,
-    interests: PropTypes.array,
+    interests: PropTypes.array.isRequired,
     _showCapacity: PropTypes.bool,
     _mine: PropTypes.bool,
     _myLevel: PropTypes.string,

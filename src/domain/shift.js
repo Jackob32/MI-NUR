@@ -1,12 +1,38 @@
 import moment from 'moment';
 
-/** @import { Shift, User } from './types.js' */
+/** @import { Level, Shift, User } from './types.js' */
 
-/** @param {Pick<Shift, 'capacity' | 'employees'>} shift */
-export const fillState = ({ capacity, employees }) => {
-  if (employees.length === 0) return 'empty';
-  if (employees.length < capacity) return 'partial';
-  return employees.length === capacity ? 'full' : 'over';
+/**
+ * @param {Pick<Shift, 'staffIds'>} shift
+ * @param {User[]} users
+ */
+// Deleting a user leaves their id on shifts so undo can bring them back;
+// until then the id is skipped.
+export const staffOf = ({ staffIds }, users) =>
+  staffIds
+    .map((id) => users.find((u) => u.id === id))
+    .filter((u) => u !== undefined);
+
+/**
+ * @param {Pick<Shift, 'interests'>} shift
+ * @param {User[]} users
+ * @returns {{ user: User, level: Level }[]}
+ */
+export const interestsOf = ({ interests }, users) =>
+  interests.flatMap(({ userId, level }) => {
+    const user = users.find((u) => u.id === userId);
+    return user ? [{ user, level }] : [];
+  });
+
+/**
+ * @param {Pick<Shift, 'capacity' | 'staffIds'>} shift
+ * @param {User[]} users
+ */
+export const fillState = (shift, users) => {
+  const filled = staffOf(shift, users).length;
+  if (filled === 0) return 'empty';
+  if (filled < shift.capacity) return 'partial';
+  return filled === shift.capacity ? 'full' : 'over';
 };
 
 /**
@@ -19,17 +45,16 @@ export const overlaps = (a, b) =>
 
 /**
  * @param {Shift} shift
- * @param {User[]} employees
+ * @param {User[]} people
  * @param {Shift[]} shifts
  */
-// compares user ids, unlike the email-keyed assignment guards
-export const doubleBooked = (shift, employees, shifts) =>
-  employees.filter((emp) =>
+export const doubleBooked = (shift, people, shifts) =>
+  people.filter((person) =>
     shifts.some(
       (other) =>
         other.id !== shift.id &&
         overlaps(other, shift) &&
-        other.employees.some((e) => e.id === emp.id),
+        other.staffIds.includes(person.id),
     ),
   );
 
@@ -47,14 +72,14 @@ export const isoWeekRange = (now = new Date()) => ({
  * @param {{ from: Date, to: Date }} [range]
  */
 export const scheduledHours = (shifts, range) => {
-  /** @type {Record<string, number>} */
+  /** @type {Record<number, number>} */
   const hours = {};
   shifts.forEach((shift) => {
     const start = new Date(shift.start);
     if (range && (start < range.from || start > range.to)) return;
     const length = durationHours(shift);
-    (shift.employees || []).forEach(({ email }) => {
-      hours[email] = (hours[email] || 0) + length;
+    shift.staffIds.forEach((id) => {
+      hours[id] = (hours[id] || 0) + length;
     });
   });
   return hours;
@@ -64,13 +89,11 @@ export const scheduledHours = (shifts, range) => {
 const roundToTenth = (n) => Math.round(n * 10) / 10;
 
 /**
- * @param {string} email
+ * @param {number} userId
  * @param {Shift[]} shifts
  */
-export const workload = (email, shifts, now = new Date()) => {
-  const mine = shifts.filter((s) =>
-    (s.employees || []).some((e) => e.email === email),
-  );
+export const workload = (userId, shifts, now = new Date()) => {
+  const mine = shifts.filter((s) => s.staffIds.includes(userId));
   const month = {
     from: moment(now).startOf('month').toDate(),
     to: moment(now).endOf('month').toDate(),
@@ -78,9 +101,9 @@ export const workload = (email, shifts, now = new Date()) => {
   return {
     totalShifts: mine.length,
     weekHours: roundToTenth(
-      scheduledHours(mine, isoWeekRange(now))[email] ?? 0,
+      scheduledHours(mine, isoWeekRange(now))[userId] ?? 0,
     ),
-    monthHours: roundToTenth(scheduledHours(mine, month)[email] ?? 0),
+    monthHours: roundToTenth(scheduledHours(mine, month)[userId] ?? 0),
   };
 };
 
@@ -100,6 +123,23 @@ export function moveShift(events, id, changes) {
 /** @param {Pick<Shift, 'id'>[]} events */
 export function nextShiftId(events) {
   return events.reduce((max, ev) => Math.max(max, ev.id), -1) + 1;
+}
+
+/**
+ * @param {Pick<User, 'id'>[]} users
+ * @param {Pick<Shift, 'staffIds' | 'interests'>[]} shifts
+ */
+// Ids that shifts still reference stay taken, or a new hire would inherit a
+// deleted person's shifts.
+export function nextUserId(users, shifts) {
+  const taken = [
+    ...users.map((u) => u.id),
+    ...shifts.flatMap((s) => [
+      ...s.staffIds,
+      ...s.interests.map((i) => i.userId),
+    ]),
+  ];
+  return taken.reduce((max, id) => Math.max(max, id), -1) + 1;
 }
 
 /** @param {unknown} value */

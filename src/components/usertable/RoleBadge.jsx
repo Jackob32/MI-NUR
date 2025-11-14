@@ -25,8 +25,8 @@ const styles = {
   },
 };
 
-function RoleBadge({ classes, type }) {
-  const isManager = type === 'manager';
+function RoleBadge({ classes, role }) {
+  const isManager = role === 'manager';
   return (
     <span
       className={`${classes.badge} ${isManager ? classes.manager : classes.employee}`}
@@ -38,7 +38,7 @@ function RoleBadge({ classes, type }) {
 
 RoleBadge.propTypes = {
   classes: PropTypes.object.isRequired,
-  type: PropTypes.string.isRequired,
+  role: PropTypes.string.isRequired,
 };
 
 export default withStyles(styles)(RoleBadge);

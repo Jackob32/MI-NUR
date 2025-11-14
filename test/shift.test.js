@@ -9,8 +9,11 @@ import {
   workload,
   moveShift,
   nextShiftId,
+  nextUserId,
   parseCapacity,
   shiftByWeeks,
+  staffOf,
+  interestsOf,
 } from '../src/domain/shift.js';
 
 const shiftOn = (id, day) => ({
@@ -18,7 +21,7 @@ const shiftOn = (id, day) => ({
   title: `Shift ${id}`,
   start: new Date(2026, 10, day, 6),
   end: new Date(2026, 10, day, 14),
-  employees: [],
+  staffIds: [],
 });
 
 test('moveShift moves the shift that has the id, even when given a copy', () => {
@@ -76,16 +79,22 @@ test('parseCapacity accepts whole numbers >= 1 from form input strings', () => {
   assert.equal(parseCapacity('abc'), null);
 });
 
+const staff = Array.from({ length: 3 }, (_, id) => ({ id }));
 const withCapacity = (capacity, n) => ({
   capacity,
-  employees: Array.from({ length: n }, (_, i) => ({ email: `u${i}` })),
+  staffIds: staff.slice(0, n).map((u) => u.id),
 });
 
 test('fillState covers every capacity relation', () => {
-  assert.equal(fillState(withCapacity(3, 0)), 'empty');
-  assert.equal(fillState(withCapacity(3, 2)), 'partial');
-  assert.equal(fillState(withCapacity(3, 3)), 'full');
-  assert.equal(fillState(withCapacity(2, 3)), 'over');
+  assert.equal(fillState(withCapacity(3, 0), staff), 'empty');
+  assert.equal(fillState(withCapacity(3, 2), staff), 'partial');
+  assert.equal(fillState(withCapacity(3, 3), staff), 'full');
+  assert.equal(fillState(withCapacity(2, 3), staff), 'over');
+});
+
+test('fillState counts only ids that still name a user', () => {
+  assert.equal(fillState({ capacity: 2, staffIds: [0, 9] }, staff), 'partial');
+  assert.equal(fillState({ capacity: 2, staffIds: [9] }, staff), 'empty');
 });
 
 test('overlaps is exclusive at the edges', () => {
@@ -100,34 +109,34 @@ test('overlaps is exclusive at the edges', () => {
   );
 });
 
-const worked = (month, day, hour, length, ...emails) => ({
+const worked = (month, day, hour, length, ...staffIds) => ({
   start: new Date(2026, month, day, hour),
   end: new Date(2026, month, day, hour + length),
-  employees: emails.map((email) => ({ email })),
+  staffIds,
 });
 
-test('scheduledHours sums per email inside the range only', () => {
+test('scheduledHours sums per user id inside the range only', () => {
   const range = {
     from: new Date(2026, 10, 30),
     to: new Date(2026, 11, 6, 23, 59),
   };
   const shifts = [
-    worked(10, 30, 6, 8, 'a'),
-    worked(11, 2, 6, 8, 'a', 'b'),
-    worked(11, 7, 6, 8, 'a', 'b'),
+    worked(10, 30, 6, 8, 1),
+    worked(11, 2, 6, 8, 1, 2),
+    worked(11, 7, 6, 8, 1, 2),
   ];
-  assert.deepEqual(scheduledHours(shifts, range), { a: 16, b: 8 });
-  assert.deepEqual(scheduledHours(shifts), { a: 24, b: 16 });
+  assert.deepEqual(scheduledHours(shifts, range), { 1: 16, 2: 8 });
+  assert.deepEqual(scheduledHours(shifts), { 1: 24, 2: 16 });
 });
 
 test('workload counts the ISO week and month of `now`', () => {
   const now = new Date(2026, 11, 2);
   const shifts = [
-    worked(10, 30, 6, 8, 'a'),
-    worked(11, 7, 6, 8, 'a'),
-    worked(11, 7, 6, 8, 'b'),
+    worked(10, 30, 6, 8, 1),
+    worked(11, 7, 6, 8, 1),
+    worked(11, 7, 6, 8, 2),
   ];
-  assert.deepEqual(workload('a', shifts, now), {
+  assert.deepEqual(workload(1, shifts, now), {
     totalShifts: 2,
     weekHours: 8,
     monthHours: 8,
@@ -135,20 +144,20 @@ test('workload counts the ISO week and month of `now`', () => {
 });
 
 test('doubleBooked returns the employees already on an overlapping other shift', () => {
-  const ana = { id: 1, email: 'a' };
-  const bob = { id: 2, email: 'b' };
+  const ana = { id: 1 };
+  const bob = { id: 2 };
   const at = (h) => new Date(2026, 10, 30, h);
-  const morning = { id: 10, start: at(6), end: at(14), employees: [ana] };
-  const evening = { id: 11, start: at(14), end: at(22), employees: [bob] };
-  const clash = { id: 12, start: at(13), end: at(15), employees: [] };
+  const morning = { id: 10, start: at(6), end: at(14), staffIds: [1] };
+  const evening = { id: 11, start: at(14), end: at(22), staffIds: [2] };
+  const clash = { id: 12, start: at(13), end: at(15), staffIds: [] };
   const all = [morning, evening, clash];
   assert.deepEqual(doubleBooked(clash, [ana, bob], all), [ana, bob]);
   assert.deepEqual(doubleBooked(morning, [ana, bob], all), []);
 });
 
 test('fillState with capacity 0 is empty until someone is assigned, then over', () => {
-  assert.equal(fillState(withCapacity(0, 0)), 'empty');
-  assert.equal(fillState(withCapacity(0, 1)), 'over');
+  assert.equal(fillState(withCapacity(0, 0), staff), 'empty');
+  assert.equal(fillState(withCapacity(0, 1), staff), 'over');
 });
 
 test('isoWeekRange spans Monday 00:00 to Sunday 23:59:59.999', () => {
@@ -164,16 +173,16 @@ test('scheduledHours includes shifts starting exactly at the range bounds', () =
     {
       start: from,
       end: new Date(2026, 10, 30, 14),
-      employees: [{ email: 'a' }],
+      staffIds: [1],
     },
-    { start: to, end: new Date(2026, 11, 6, 14), employees: [{ email: 'a' }] },
+    { start: to, end: new Date(2026, 11, 6, 14), staffIds: [1] },
     {
       start: new Date(to.getTime() + 1),
       end: new Date(2026, 11, 6, 14),
-      employees: [{ email: 'a' }],
+      staffIds: [1],
     },
   ];
-  assert.deepEqual(scheduledHours(shifts, { from, to }), { a: 16 });
+  assert.deepEqual(scheduledHours(shifts, { from, to }), { 1: 16 });
 });
 
 // the zone is pinned because CI runs in UTC, where no DST change exists
@@ -223,4 +232,41 @@ test('shiftByWeeks with several weeks keeps the hour across both changes', () =>
   assert.equal(spring.start.getMonth(), 3);
   assert.equal(spring.start.getHours(), 6);
   assert.equal(spring.end.getHours(), 14);
+});
+
+test('staffOf joins ids to the current users, so a rename shows everywhere', () => {
+  const users = [
+    { id: 1, firstname: 'Jan' },
+    { id: 2, firstname: 'Eva' },
+  ];
+  const shift = { staffIds: [2, 7, 1] };
+  const names = (list) => staffOf(shift, list).map((u) => u.firstname);
+  assert.deepEqual(names(users), ['Eva', 'Jan']);
+  const renamed = users.map((u) =>
+    u.id === 1 ? { ...u, firstname: 'Honza' } : u,
+  );
+  assert.deepEqual(names(renamed), ['Eva', 'Honza']);
+});
+
+test('interestsOf pairs each interest with its user and skips unknown ids', () => {
+  const eva = { id: 2, firstname: 'Eva' };
+  const shift = {
+    interests: [
+      { userId: 7, level: 'want' },
+      { userId: 2, level: 'can' },
+    ],
+  };
+  assert.deepEqual(interestsOf(shift, [eva]), [{ user: eva, level: 'can' }]);
+});
+
+test('nextUserId never reuses an id a shift still references', () => {
+  const users = [{ id: 0 }, { id: 3 }];
+  const referencing = (staffIds, interestIds = []) => ({
+    staffIds,
+    interests: interestIds.map((userId) => ({ userId, level: 'want' })),
+  });
+  assert.equal(nextUserId(users, []), 4);
+  assert.equal(nextUserId(users, [referencing([7])]), 8);
+  assert.equal(nextUserId(users, [referencing([], [9])]), 10);
+  assert.equal(nextUserId([], []), 0);
 });

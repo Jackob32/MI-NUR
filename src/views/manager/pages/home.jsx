@@ -25,7 +25,7 @@ const ALL_EMPLOYEES = { value: null, label: 'Všichni zaměstnanci' };
 class Home extends React.Component {
   state = {
     filter: { empty: true, partial: true, full: true },
-    employeeFilter: '',
+    employeeFilter: null,
     employeeOption: null,
   };
 
@@ -35,10 +35,10 @@ class Home extends React.Component {
   };
 
   handleEmployeeChange = (option) => {
-    const email = option && option.value ? option.value.email : '';
+    const id = option && option.value ? option.value.id : null;
     this.setState({
-      employeeFilter: email,
-      employeeOption: email ? option : null,
+      employeeFilter: id,
+      employeeOption: id === null ? null : option,
     });
   };
 

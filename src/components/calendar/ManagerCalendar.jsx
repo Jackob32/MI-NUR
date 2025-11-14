@@ -6,7 +6,7 @@ import CreateShiftDialog from '../shifts/CreateShiftDialog';
 import ShiftEditorDialog from '../shifts/ShiftEditorDialog';
 import { useNotify } from '../notify/Notify';
 import { useStore } from '../../store/react.jsx';
-import { shifts } from '../../store/app.js';
+import { shifts, users } from '../../store/app.js';
 import { managerSettings } from '../../store/settings.js';
 import { fillState, shiftByWeeks } from '../../domain/shift';
 import ShiftCalendar, { initialView } from './ShiftCalendar';
@@ -14,17 +14,9 @@ import ManagerActions from './ManagerActions';
 import EmptyState from './EmptyState';
 import { useKeyDown } from './useKeyDown';
 
-const staffedBy = (shift, text) =>
-  shift.employees.some(
-    (emp) =>
-      emp.firstname.includes(text) ||
-      emp.lastname.includes(text) ||
-      `${emp.firstname} ${emp.lastname}`.includes(text) ||
-      emp.email.includes(text),
-  );
-
 const ManagerCalendar = ({ filter, employeeFilter }) => {
   const allShifts = useStore(shifts);
+  const allUsers = useStore(users);
   const { interestMode } = useStore(managerSettings);
   const notify = useNotify();
   const [date, setDate] = useState(() => new Date());
@@ -79,7 +71,7 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
   // Duplicates the stored shift, so unsaved editor changes are not copied.
   const duplicate = (draft) => {
     const stored = allShifts.find((s) => s.id === draft.id);
-    const copy = { ...stored, employees: [], interests: [] };
+    const copy = { ...stored, staffIds: [], interests: [] };
     shifts.add([copy]);
     closeEditor();
     notify.success(`Směna ${copy.title} byla zduplikována`);
@@ -89,7 +81,7 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
     shifts.add([
       {
         ...shiftByWeeks(draft, 1),
-        employees: [],
+        staffIds: [],
         interests: [],
         locked: false,
       },
@@ -135,8 +127,8 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
   ];
   const visible = allShifts.filter(
     (s) =>
-      shownStates.includes(fillState(s)) &&
-      (employeeFilter === '' || staffedBy(s, employeeFilter)),
+      shownStates.includes(fillState(s, allUsers)) &&
+      (employeeFilter === null || s.staffIds.includes(employeeFilter)),
   );
 
   return (
@@ -208,11 +200,11 @@ ManagerCalendar.propTypes = {
     partial: PropTypes.bool.isRequired,
     full: PropTypes.bool.isRequired,
   }).isRequired,
-  employeeFilter: PropTypes.string,
+  employeeFilter: PropTypes.number,
 };
 
 ManagerCalendar.defaultProps = {
-  employeeFilter: '',
+  employeeFilter: null,
 };
 
 export default ManagerCalendar;

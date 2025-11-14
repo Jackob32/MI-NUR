@@ -453,7 +453,7 @@ Apply the [Naming](#naming) table inside these files.
 
 ### Task 14: Identity by id (storage v3)
 
-- **Status:** PLANNED
+- **Status:** REVIEW_REQUIRED
 - **allowed_paths:** `src/store/**`, `src/domain/**`, `test/**`, `src/components/**`, `src/views/**`, `src/data.jsx`, `src/session.js`
 - **verify:** `pnpm test && pnpm build`. Browser:
   - with v2 data from the previous build in storage, the app loads and shows the same staff
@@ -471,13 +471,13 @@ Apply the [Naming](#naming) table inside these files.
     - rename `type` → `role` and `worktime` → `weeklyHours`
   - The stores write `shifts_events_v3` / `shifts_users_v3`, read v3 first, and otherwise migrate v2 once.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - the Task 6 v2 fixture migrates losslessly: every original assignment and interest survives
   - an unknown email is dropped
   - a rename is visible through the join selector `staffOf(shift, users)`
-- [ ] **Step 2:** Run `pnpm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement the migration. Switch `autoAssign`, `fillState` consumers and the UI to ids. Update `docs/HOW-IT-WORKS.md` (storage table).
-- [ ] **Step 4:** Run verify and do the browser checks.
+- [x] **Step 2:** Run `pnpm test`. Expected: FAIL.
+- [x] **Step 3:** Implement the migration. Switch `autoAssign`, `fillState` consumers and the UI to ids. Update `docs/HOW-IT-WORKS.md` (storage table).
+- [x] **Step 4:** Run verify and do the browser checks.
 - [ ] **Step 5:** Stop for review.
 
 ---

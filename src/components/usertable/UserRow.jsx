@@ -22,12 +22,12 @@ export default function UserRow({
       <TableCell>{row.firstname}</TableCell>
       <TableCell>{row.lastname}</TableCell>
       {!compact && (
-        <TableCell>{row.type && <RoleBadge type={row.type} />}</TableCell>
+        <TableCell>{row.role && <RoleBadge role={row.role} />}</TableCell>
       )}
       <TableCell align='right'>
         <HoursBar
-          contracted={Number(row.worktime) || 0}
-          scheduled={scheduledHours[row.email] || 0}
+          contracted={Number(row.weeklyHours) || 0}
+          scheduled={scheduledHours[row.id] || 0}
         />
       </TableCell>
       <TableCell
@@ -71,8 +71,8 @@ UserRow.propTypes = {
     id: PropTypes.number.isRequired,
     firstname: PropTypes.string,
     lastname: PropTypes.string,
-    type: PropTypes.string,
-    worktime: PropTypes.number,
+    role: PropTypes.string,
+    weeklyHours: PropTypes.number,
     email: PropTypes.string,
   }).isRequired,
   compact: PropTypes.bool.isRequired,

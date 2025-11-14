@@ -32,20 +32,20 @@ const sameEmail = (a, b) =>
 
 function findUser(email) {
   if (sameEmail(email, ManagerData.login.email)) {
-    return { ...ManagerData.login, type: 'manager' };
+    return { ...ManagerData.login, role: 'manager' };
   }
   return users.get().find((u) => sameEmail(u.email, email)) || null;
 }
 
-const homeFor = (user) => (user.type === 'manager' ? '/manager' : '/employee');
+const homeFor = (user) => (user.role === 'manager' ? '/manager' : '/employee');
 
 function currentUser(role) {
   const user = findUser(getSessionEmail());
-  if (user && (user.type === 'manager') === (role === 'manager')) return user;
+  if (user && (user.role === 'manager') === (role === 'manager')) return user;
   return role === 'manager' ? ManagerData.login : EmployeeData.login;
 }
 
-const employeeUsers = () => users.get().filter((u) => u.type !== 'manager');
+const employeeUsers = () => users.get().filter((u) => u.role !== 'manager');
 
 export {
   ManagerData,

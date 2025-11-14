@@ -14,7 +14,7 @@ import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
 import { managerSettings } from '../../store/settings.js';
 import { exportShiftsToCSV } from '../../utils/csv';
-import { fillState, shiftByWeeks } from '../../domain/shift';
+import { fillState, shiftByWeeks, staffOf } from '../../domain/shift';
 import { autoAssign } from '../../domain/assign';
 import { plural } from '../../domain/czech';
 import { COLORS, STATUS } from '../../constants/colors';
@@ -66,6 +66,7 @@ const isInRange = (shift, range) =>
 
 const ManagerActions = ({ classes, date, view }) => {
   const allShifts = useStore(shifts);
+  const allUsers = useStore(users);
   const { interestMode } = useStore(managerSettings);
   const notify = useNotify();
   const [understaffedToLock, setUnderstaffedToLock] = useState(0);
@@ -76,7 +77,7 @@ const ManagerActions = ({ classes, date, view }) => {
   });
 
   const autoAssignAll = (strategy, doneLabel) => {
-    const run = autoAssign(allShifts, users.known(), { strategy });
+    const run = autoAssign(allShifts, allUsers, { strategy });
     if (run.considered === 0) {
       notify.error('Žádné směny se zájmy k přiřazení.');
       return;
@@ -101,7 +102,7 @@ const ManagerActions = ({ classes, date, view }) => {
     }
     const copies = toCopy.map((s) => ({
       ...shiftByWeeks(s, 1),
-      employees: [],
+      staffIds: [],
       interests: [],
       locked: false,
     }));
@@ -131,7 +132,7 @@ const ManagerActions = ({ classes, date, view }) => {
       (s) =>
         isInRange(s, range) &&
         s.capacity > 0 &&
-        s.employees.length < s.capacity * 0.5,
+        staffOf(s, allUsers).length < s.capacity * 0.5,
     ).length;
     if (understaffed > 0) {
       setUnderstaffedToLock(understaffed);
@@ -151,11 +152,11 @@ const ManagerActions = ({ classes, date, view }) => {
     notify.success(`Odemčeno: ${count} ${plural(count, SHIFT_FORMS)}`);
   };
 
-  const states = allShifts.map(fillState);
+  const states = allShifts.map((s) => fillState(s, allUsers));
   const tally = (...wanted) => states.filter((s) => wanted.includes(s)).length;
   const totalSlots = allShifts.reduce((sum, s) => sum + s.capacity, 0);
   const filledSlots = allShifts.reduce(
-    (sum, s) => sum + Math.min(s.employees.length, s.capacity),
+    (sum, s) => sum + Math.min(staffOf(s, allUsers).length, s.capacity),
     0,
   );
   const fillRate =
@@ -243,7 +244,7 @@ const ManagerActions = ({ classes, date, view }) => {
         </Button>
         <Button
           variant='outlined'
-          onClick={() => exportShiftsToCSV(allShifts)}
+          onClick={() => exportShiftsToCSV(allShifts, allUsers)}
           size='small'
         >
           <GetApp className={classes.actionIcon} />

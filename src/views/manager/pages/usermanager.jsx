@@ -21,7 +21,11 @@ import TextField from '@material-ui/core/TextField';
 import PersonAdd from '@material-ui/icons/PersonAdd';
 import Search from '@material-ui/icons/Search';
 import InputAdornment from '@material-ui/core/InputAdornment';
-import { scheduledHours, isoWeekRange } from '../../../domain/shift';
+import {
+  scheduledHours,
+  isoWeekRange,
+  nextUserId,
+} from '../../../domain/shift';
 import { shifts, users } from '../../../store/app.js';
 import { withStore } from '../../../store/react.jsx';
 import { withNotify } from '../../../components/notify/Notify';
@@ -61,12 +65,11 @@ class Usermanager extends React.Component {
       isConfirmDeleteOpen: false,
       pendingDeleteId: null,
       edituser: {
-        id: props.users.length,
         firstname: '',
         lastname: '',
-        worktime: 0,
+        weeklyHours: 0,
         email: '',
-        type: 'employee',
+        role: 'employee',
       },
     };
   }
@@ -78,7 +81,7 @@ class Usermanager extends React.Component {
     const user = {
       ...this.state.edituser,
       email: this.state.edituser.email.trim(),
-      worktime: Number(this.state.edituser.worktime) || 0,
+      weeklyHours: Number(this.state.edituser.weeklyHours) || 0,
     };
     users.upsert(user);
     this.handleClose();
@@ -114,15 +117,14 @@ class Usermanager extends React.Component {
   };
 
   handleNewUser = () => {
-    const nextId = Math.max(...this.props.users.map((r) => r.id), 0) + 1;
     this.setState({
       edituser: {
-        id: nextId,
+        id: nextUserId(this.props.users, shifts.get()),
         firstname: '',
         lastname: '',
-        worktime: 0,
+        weeklyHours: 0,
         email: '',
-        type: 'employee',
+        role: 'employee',
       },
     });
     this.handleClickOpen();
@@ -142,11 +144,11 @@ class Usermanager extends React.Component {
       : this.props.users;
 
     const totalContracted = this.props.users.reduce(
-      (s, r) => s + (Number(r.worktime) || 0),
+      (s, r) => s + (Number(r.weeklyHours) || 0),
       0,
     );
-    const totalScheduled = Object.values(scheduledHours).reduce(
-      (s, h) => s + h,
+    const totalScheduled = this.props.users.reduce(
+      (s, r) => s + (scheduledHours[r.id] || 0),
       0,
     );
 
@@ -261,12 +263,12 @@ class Usermanager extends React.Component {
               </Grid>
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth className={classes.formControl}>
-                  <InputLabel htmlFor='edit-type'>Role</InputLabel>
+                  <InputLabel htmlFor='edit-role'>Role</InputLabel>
                   <Select
                     native
-                    inputProps={{ id: 'edit-type' }}
-                    value={edituser.type || 'employee'}
-                    onChange={this.handleDialogChange('type')}
+                    inputProps={{ id: 'edit-role' }}
+                    value={edituser.role || 'employee'}
+                    onChange={this.handleDialogChange('role')}
                   >
                     <option value='employee'>Zaměstnanec</option>
                     <option value='manager'>Vedoucí</option>
@@ -275,15 +277,15 @@ class Usermanager extends React.Component {
               </Grid>
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth className={classes.formControl}>
-                  <InputLabel htmlFor='edit-worktime'>
+                  <InputLabel htmlFor='edit-weekly-hours'>
                     Úvazek (h/týden)
                   </InputLabel>
                   <Input
-                    id='edit-worktime'
+                    id='edit-weekly-hours'
                     type='number'
                     inputProps={{ min: 0 }}
-                    value={edituser.worktime}
-                    onChange={this.handleDialogChange('worktime')}
+                    value={edituser.weeklyHours}
+                    onChange={this.handleDialogChange('weeklyHours')}
                   />
                 </FormControl>
               </Grid>

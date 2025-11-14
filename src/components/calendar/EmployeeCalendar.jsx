@@ -7,12 +7,14 @@ import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
 import { managerSettings } from '../../store/settings.js';
 import { levelById } from '../../domain/interest';
+import { staffOf } from '../../domain/shift';
 import ShiftCalendar from './ShiftCalendar';
 import EmptyState from './EmptyState';
 import { useKeyDown } from './useKeyDown';
 
-const EmployeeCalendar = ({ filter, currentUserEmail }) => {
+const EmployeeCalendar = ({ filter, currentUserId }) => {
   const allShifts = useStore(shifts);
+  const allUsers = useStore(users);
   const settings = useStore(managerSettings);
   const notify = useNotify();
   const [detailShift, setDetailShift] = useState(null);
@@ -28,8 +30,8 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
     if (e.key === 'Escape' && detailShift) closeDetail();
   });
 
-  const isMine = (shift) =>
-    shift.employees.some((emp) => emp.email === currentUserEmail);
+  const isMine = (shift) => shift.staffIds.includes(currentUserId);
+  const isFull = (shift) => staffOf(shift, allUsers).length >= shift.capacity;
 
   const toggleSignUp = (shift) => {
     if (shift.locked) {
@@ -40,15 +42,15 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
     if (isMine(stored)) {
       shifts.update({
         ...stored,
-        employees: stored.employees.filter(
-          (emp) => emp.email !== currentUserEmail,
-        ),
+        staffIds: stored.staffIds.filter((id) => id !== currentUserId),
       });
       notify.success('Odhlásili jste se ze směny');
-    } else if (stored.employees.length < stored.capacity) {
-      const me = users.get().find((u) => u.email === currentUserEmail);
-      if (!me) return;
-      shifts.update({ ...stored, employees: [...stored.employees, me] });
+    } else if (!isFull(stored)) {
+      if (currentUserId === undefined) return;
+      shifts.update({
+        ...stored,
+        staffIds: [...stored.staffIds, currentUserId],
+      });
       notify.success('Přihlásili jste se na směnu');
     } else {
       notify.error('Směna je plně obsazena.');
@@ -59,23 +61,17 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
   const expressInterest = (level) => {
     if (!detailShift) return;
     const stored = allShifts.find((s) => s.id === detailShift.id);
-    if (!stored) return;
-    const me = users.known().find((u) => u.email === currentUserEmail);
-    if (!me) return;
+    if (!stored || currentUserId === undefined) return;
 
-    const interests = stored.interests || [];
-    const mine = interests.find((i) => i.email === currentUserEmail);
+    const { interests } = stored;
+    const mine = interests.find((i) => i.userId === currentUserId);
     let next;
     if (level === null) {
-      next = interests.filter((i) => i.email !== currentUserEmail);
+      next = interests.filter((i) => i.userId !== currentUserId);
     } else if (mine) {
       next = interests.map((i) => (i === mine ? { ...i, level } : i));
     } else {
-      const { firstname, lastname } = me;
-      next = [
-        ...interests,
-        { email: currentUserEmail, firstname, lastname, level },
-      ];
+      next = [...interests, { userId: currentUserId, level }];
     }
 
     shifts.update({ ...stored, interests: next });
@@ -93,7 +89,6 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
   };
 
   // The three groups are disjoint, so no shift is listed twice.
-  const isFull = (s) => s.employees.length >= s.capacity;
   const now = new Date();
   const visible = [
     ...(filter.mine ? allShifts.filter(isMine) : []),
@@ -110,7 +105,7 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
     const myInterest =
       interestMode &&
       !mine &&
-      (s.interests || []).find((i) => i.email === currentUserEmail);
+      s.interests.find((i) => i.userId === currentUserId);
     return {
       ...s,
       _showCapacity: showCapacity,
@@ -143,7 +138,7 @@ const EmployeeCalendar = ({ filter, currentUserEmail }) => {
 
       <ShiftDetailDialog
         shift={detailShift}
-        currentUserEmail={currentUserEmail}
+        currentUserId={currentUserId}
         showCapacity={showCapacity}
         showAssignees={showAssignees}
         onInterest={expressInterest}
@@ -160,7 +155,8 @@ EmployeeCalendar.propTypes = {
     booked: PropTypes.bool.isRequired,
     past: PropTypes.bool.isRequired,
   }).isRequired,
-  currentUserEmail: PropTypes.string.isRequired,
+  // undefined when the signed-in email matches no stored user
+  currentUserId: PropTypes.number,
 };
 
 export default EmployeeCalendar;

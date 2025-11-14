@@ -65,7 +65,7 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
       capacity: parsed,
       note: '',
       locked: false,
-      employees: [],
+      staffIds: [],
       interests: [],
       color: color || null,
     };

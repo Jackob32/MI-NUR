@@ -16,18 +16,15 @@
  * @property {number} id
  * @property {string} firstname
  * @property {string} lastname
- * @property {number} worktime contracted hours per week
  * @property {string} email
  * @property {string} [phone]
- * @property {'manager' | 'employee'} type
+ * @property {'manager' | 'employee'} role
+ * @property {number} weeklyHours contracted, not scheduled
  */
 
 /**
- * Interests carry a copy of the person's name, not their id.
  * @typedef {object} Interest
- * @property {string} email
- * @property {string} firstname
- * @property {string} lastname
+ * @property {number} userId
  * @property {Level} level
  */
 
@@ -40,8 +37,8 @@
  * @property {number} capacity
  * @property {string} note
  * @property {boolean} locked
- * @property {User[]} employees
- * @property {Interest[]} [interests]
+ * @property {number[]} staffIds
+ * @property {Interest[]} interests
  * @property {string | null} [color]
  */
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../src/store/createStore.js';
 import { createShiftsStore } from '../src/store/shifts.js';
 import { createUsersStore, employeeOptions } from '../src/store/users.js';
+import { migrateV2Storage, migrateV2toV3 } from '../src/store/migrate.js';
 
 const memoryStorage = (seed = {}) => {
   const data = { ...seed };
@@ -11,6 +12,9 @@ const memoryStorage = (seed = {}) => {
     getItem: (k) => (k in data ? data[k] : null),
     setItem: (k, v) => {
       data[k] = String(v);
+    },
+    removeItem: (k) => {
+      delete data[k];
     },
   };
 };
@@ -102,7 +106,7 @@ const mk = (id, extra = {}) => ({
   capacity: 2,
   note: '',
   locked: false,
-  employees: [],
+  staffIds: [],
   interests: [],
   ...extra,
 });
@@ -113,7 +117,7 @@ const draft = (title) => ({
   end: new Date(2026, 1, 2),
 });
 
-const savedPayload = JSON.stringify([
+const v2Payload = JSON.stringify([
   {
     id: 3,
     title: 'Morning',
@@ -124,6 +128,15 @@ const savedPayload = JSON.stringify([
     locked: true,
     color: '#ff0000',
     employees: [
+      {
+        id: 2,
+        firstname: 'Eva',
+        lastname: 'K',
+        email: 'eva@x.cz',
+        worktime: 20,
+        type: 'manager',
+        phone: '',
+      },
       {
         id: 1,
         firstname: 'Jan',
@@ -136,27 +149,227 @@ const savedPayload = JSON.stringify([
     ],
     interests: [
       { email: 'eva@x.cz', firstname: 'Eva', lastname: 'K', level: 'want' },
+      { email: 'jan@x.cz', firstname: 'Jan', lastname: 'Novák', level: 'can' },
     ],
   },
 ]);
 
-test('shifts: a v2 payload from the current build loads with Date instances', () => {
-  const storage = memoryStorage({ shifts_events_v2: savedPayload });
+const v3Payload = JSON.stringify([
+  {
+    id: 3,
+    title: 'Morning',
+    start: '2026-01-05T07:00:00.000Z',
+    end: '2026-01-05T15:00:00.000Z',
+    capacity: 2,
+    note: 'bring keys',
+    locked: true,
+    color: '#ff0000',
+    staffIds: [2, 1],
+    interests: [
+      { userId: 2, level: 'want' },
+      { userId: 1, level: 'can' },
+    ],
+  },
+]);
+
+const v3Interests = JSON.parse(v3Payload)[0].interests;
+
+const v2Users = [
+  {
+    id: 1,
+    firstname: 'Jan',
+    lastname: 'Novák',
+    email: 'jan@x.cz',
+    worktime: 40,
+    type: 'employee',
+    phone: '123',
+  },
+  {
+    id: 2,
+    firstname: 'Eva',
+    lastname: 'K',
+    email: 'eva@x.cz',
+    worktime: 20,
+    type: 'manager',
+    phone: '',
+  },
+];
+
+const v3Users = [
+  {
+    id: 1,
+    firstname: 'Jan',
+    lastname: 'Novák',
+    email: 'jan@x.cz',
+    phone: '123',
+    role: 'employee',
+    weeklyHours: 40,
+  },
+  {
+    id: 2,
+    firstname: 'Eva',
+    lastname: 'K',
+    email: 'eva@x.cz',
+    phone: '',
+    role: 'manager',
+    weeklyHours: 20,
+  },
+];
+
+test('migrateV2toV3: the v2 fixture keeps every assignment and interest, now by id', () => {
+  const { shifts, users } = migrateV2toV3(JSON.parse(v2Payload), v2Users);
+  assert.deepEqual(shifts, JSON.parse(v3Payload));
+  assert.deepEqual(users, v3Users);
+});
+
+test('migrateV2toV3: people matching no user by email or id are dropped', () => {
+  const [shift] = JSON.parse(v2Payload);
+  const ghost = { id: 99, email: 'ghost@x.cz', firstname: 'G', lastname: 'H' };
+  const { shifts } = migrateV2toV3(
+    [
+      {
+        ...shift,
+        employees: [...shift.employees, ghost],
+        interests: [...shift.interests, { ...ghost, level: 'can' }],
+      },
+    ],
+    v2Users,
+  );
+  assert.deepEqual(shifts[0].staffIds, [2, 1]);
+  assert.deepEqual(shifts[0].interests, v3Interests);
+});
+
+test('migrateV2toV3: matches by email first, then by id and name for a changed email', () => {
+  const [shift] = JSON.parse(v2Payload);
+  const jan = shift.employees.find((e) => e.id === 1);
+  const { shifts } = migrateV2toV3(
+    [
+      { ...shift, employees: [{ ...jan, email: 'old@x.cz' }] },
+      { ...shift, id: 4, employees: [{ ...jan, id: 2 }] },
+    ],
+    v2Users,
+  );
+  assert.deepEqual(
+    shifts.map((s) => s.staffIds),
+    [[1], [1]],
+  );
+});
+
+test('migrateV2toV3: an id reused by someone with another name is dropped', () => {
+  const [shift] = JSON.parse(v2Payload);
+  const leaver = {
+    id: 1,
+    firstname: 'Karel',
+    lastname: 'Odešel',
+    email: 'k@x.cz',
+  };
+  const { shifts } = migrateV2toV3(
+    [{ ...shift, employees: [leaver] }],
+    v2Users,
+  );
+  assert.deepEqual(shifts[0].staffIds, []);
+});
+
+test('migrateV2toV3: a v2 shift without employees migrates with no staff', () => {
+  const [shift] = JSON.parse(v2Payload);
+  delete shift.employees;
+  const { shifts } = migrateV2toV3([shift], v2Users);
+  assert.deepEqual(shifts[0].staffIds, []);
+});
+
+test('v2 storage is migrated once into the v3 keys, which win from then on', () => {
+  const storage = memoryStorage({
+    shifts_events_v2: v2Payload,
+    shifts_users_v2: JSON.stringify(v2Users),
+  });
+  migrateV2Storage({ storage, seedUsers: [] });
+  const [shift] = createShiftsStore({ storage, seed: [] }).get();
+  assert.ok(shift.start instanceof Date);
+  assert.deepEqual(shift.staffIds, [2, 1]);
+  assert.deepEqual(createUsersStore({ storage, seed: [] }).get(), v3Users);
+
+  storage.setItem('shifts_users_v2', '[]');
+  migrateV2Storage({ storage, seedUsers: [] });
+  assert.deepEqual(createUsersStore({ storage, seed: [] }).get(), v3Users);
+});
+
+test('without stored v2 users, v2 shifts are matched against the seed users', () => {
+  const storage = memoryStorage({ shifts_events_v2: v2Payload });
+  migrateV2Storage({ storage, seedUsers: v3Users });
+  const [shift] = createShiftsStore({ storage, seed: [] }).get();
+  assert.deepEqual(shift.staffIds, [2, 1]);
+  assert.deepEqual(shift.interests, v3Interests);
+  assert.equal(storage.data.shifts_users_v3, undefined);
+});
+
+test('a corrupt or all-invalid v2 users payload counts as absent, so the shifts still migrate', () => {
+  for (const bad of ['{nope', '[null, {"id": "x"}]']) {
+    const storage = memoryStorage({
+      shifts_events_v2: v2Payload,
+      shifts_users_v2: bad,
+    });
+    migrateV2Storage({ storage, seedUsers: v3Users });
+    const [shift] = createShiftsStore({ storage, seed: [] }).get();
+    assert.deepEqual(shift.staffIds, [2, 1], bad);
+    assert.equal(storage.data.shifts_users_v3, undefined, bad);
+  }
+});
+
+test('with only v2 users stored, only the users key is written', () => {
+  const storage = memoryStorage({ shifts_users_v2: JSON.stringify(v2Users) });
+  migrateV2Storage({ storage, seedUsers: [] });
+  assert.deepEqual(JSON.parse(storage.data.shifts_users_v3), v3Users);
+  assert.equal(storage.data.shifts_events_v3, undefined);
+});
+
+test('a single existing v3 key blocks the migration', () => {
+  const storage = memoryStorage({
+    shifts_users_v3: '[]',
+    shifts_events_v2: v2Payload,
+    shifts_users_v2: JSON.stringify(v2Users),
+  });
+  migrateV2Storage({ storage, seedUsers: [] });
+  assert.equal(storage.data.shifts_events_v3, undefined);
+  assert.equal(storage.data.shifts_users_v3, '[]');
+});
+
+test('a failed write removes the v3 keys it wrote, so the next load retries', () => {
+  const storage = memoryStorage({
+    shifts_events_v2: v2Payload,
+    shifts_users_v2: JSON.stringify(v2Users),
+  });
+  const setItem = storage.setItem;
+  storage.setItem = (k, v) => {
+    if (k === 'shifts_users_v3') throw new Error('quota');
+    setItem(k, v);
+  };
+  migrateV2Storage({ storage, seedUsers: [] });
+  assert.equal(storage.data.shifts_events_v3, undefined);
+  assert.equal(storage.data.shifts_users_v3, undefined);
+
+  storage.setItem = setItem;
+  migrateV2Storage({ storage, seedUsers: [] });
+  assert.deepEqual(JSON.parse(storage.data.shifts_users_v3), v3Users);
+  assert.equal(JSON.parse(storage.data.shifts_events_v3).length, 1);
+});
+
+test('shifts: a v3 payload loads with Date instances', () => {
+  const storage = memoryStorage({ shifts_events_v3: v3Payload });
   const [shift] = createShiftsStore({ storage, seed: [] }).get();
   assert.ok(shift.start instanceof Date && shift.end instanceof Date);
   assert.equal(shift.start.toISOString(), '2026-01-05T07:00:00.000Z');
   assert.equal(shift.end.toISOString(), '2026-01-05T15:00:00.000Z');
   assert.deepEqual(
     { ...shift, start: undefined, end: undefined },
-    { ...JSON.parse(savedPayload)[0], start: undefined, end: undefined },
+    { ...JSON.parse(v3Payload)[0], start: undefined, end: undefined },
   );
 });
 
-test('shifts: saves start/end as ISO strings under the v2 key', () => {
+test('shifts: saves start/end as ISO strings under the v3 key', () => {
   const storage = memoryStorage();
   const store = createShiftsStore({ storage, seed: [] });
   store.add([draft('a')]);
-  const stored = JSON.parse(storage.data.shifts_events_v2);
+  const stored = JSON.parse(storage.data.shifts_events_v3);
   assert.equal(stored[0].start, new Date(2026, 1, 1).toISOString());
 });
 
@@ -167,7 +380,7 @@ test('shifts: empty storage seeds, and non-array stored values fall back to the 
     seed,
   );
   for (const bad of ['null', '5', '{"a":1}']) {
-    const storage = memoryStorage({ shifts_events_v2: bad });
+    const storage = memoryStorage({ shifts_events_v3: bad });
     assert.deepEqual(createShiftsStore({ storage, seed }).get(), seed, bad);
   }
 });
@@ -254,11 +467,11 @@ test('shifts: restore after remove keeps the original index and later edits', ()
 });
 
 test('shifts: invalid entries are dropped, all-invalid payloads fall back to the seed', () => {
-  const valid = JSON.parse(savedPayload)[0];
+  const valid = JSON.parse(v3Payload)[0];
   const seed = [mk(0)];
   const load = (entries) =>
     createShiftsStore({
-      storage: memoryStorage({ shifts_events_v2: JSON.stringify(entries) }),
+      storage: memoryStorage({ shifts_events_v3: JSON.stringify(entries) }),
       seed,
     }).get();
   const mixed = load([
@@ -318,9 +531,9 @@ const user = (id, firstname) => ({
   firstname,
   lastname: 'X',
   email: `${id}@x.cz`,
-  worktime: 40,
-  type: 'employee',
   phone: '',
+  role: 'employee',
+  weeklyHours: 40,
 });
 
 test('users: upsert inserts a new user and replaces an existing one by id', () => {
@@ -354,12 +567,12 @@ test('users: restore re-inserts at the original index and keeps later edits', ()
   );
 });
 
-test('users: changes persist under the v2 key', () => {
+test('users: changes persist under the v3 key', () => {
   const storage = memoryStorage();
   const store = createUsersStore({ storage, seed: [user(1, 'A')] });
   store.upsert(user(2, 'B'));
   assert.deepEqual(
-    JSON.parse(storage.data.shifts_users_v2).map((x) => x.id),
+    JSON.parse(storage.data.shifts_users_v3).map((x) => x.id),
     [1, 2],
   );
 });
@@ -368,7 +581,7 @@ test('users: invalid entries are dropped, all-invalid falls back, empty stays em
   const seed = [user(1, 'A')];
   const load = (entries) =>
     createUsersStore({
-      storage: memoryStorage({ shifts_users_v2: JSON.stringify(entries) }),
+      storage: memoryStorage({ shifts_users_v3: JSON.stringify(entries) }),
       seed,
     }).get();
   assert.deepEqual(load([null, { id: 'x' }, user(7, 'G')]), [user(7, 'G')]);
@@ -390,22 +603,9 @@ test('users: a storage that throws on read falls back to the seed', () => {
 test('users: non-array stored values fall back to the seed', () => {
   const seed = [{ id: 1 }];
   for (const bad of ['null', '5', '{"a":1}']) {
-    const storage = memoryStorage({ shifts_users_v2: bad });
+    const storage = memoryStorage({ shifts_users_v3: bad });
     assert.deepEqual(createUsersStore({ storage, seed }).get(), seed, bad);
   }
-});
-
-test('users: known lists stored users first, so edits win and deleted seed people still resolve', () => {
-  const store = createUsersStore({
-    storage: memoryStorage(),
-    seed: [user(1, 'A'), user(2, 'B')],
-  });
-  store.upsert(user(1, 'A2'));
-  store.remove(2);
-  const find = (email) => store.known().find((u) => u.email === email);
-  assert.equal(find('1@x.cz').firstname, 'A2');
-  assert.equal(find('2@x.cz').firstname, 'B');
-  assert.equal(find('9@x.cz'), undefined);
 });
 
 test('employeeOptions maps users to select options', () => {

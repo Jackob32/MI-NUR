@@ -2,8 +2,9 @@ import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
 import { withStyles } from '@material-ui/core/styles';
 import { useNotify } from '../notify/Notify';
+import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
-import { doubleBooked } from '../../domain/shift';
+import { doubleBooked, interestsOf, staffOf } from '../../domain/shift';
 import { autoAssign } from '../../domain/assign';
 import { levelById, isEligible, byPreference } from '../../domain/interest';
 import { COLORS } from '../../constants/colors';
@@ -85,7 +86,7 @@ const InterestRow = ({ classes, interest, isAssigned, onAssign }) => {
     <div className={classes.row}>
       <span className={classes.dot} style={{ background: color }} />
       <span className={classes.name}>
-        {interest.firstname} {interest.lastname}
+        {interest.user.firstname} {interest.user.lastname}
       </span>
       <span className={classes.level} style={{ color }}>
         {level?.label || interest.level}
@@ -116,17 +117,16 @@ InterestRow.propTypes = {
 
 const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
   const notify = useNotify();
-  const interests = draft.interests || [];
-  const isAssigned = (email) => draft.employees.some((e) => e.email === email);
+  const allUsers = useStore(users);
+  const interests = interestsOf(draft, allUsers);
+  const isAssigned = (user) => draft.staffIds.includes(user.id);
 
-  const assign = (email) => {
-    const user = users.known().find((u) => u.email === email);
-    if (!user) return;
-    if (isAssigned(email)) {
+  const assign = (user) => {
+    if (isAssigned(user)) {
       notify.error('Tento zaměstnanec je již přiřazen.');
       return;
     }
-    if (draft.employees.length >= draft.capacity) {
+    if (staffOf(draft, allUsers).length >= draft.capacity) {
       notify.error('Směna je plně obsazena.');
       return;
     }
@@ -136,7 +136,7 @@ const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
       );
       return;
     }
-    setDraft((prev) => ({ ...prev, employees: [...prev.employees, user] }));
+    setDraft((prev) => ({ ...prev, staffIds: [...prev.staffIds, user.id] }));
     notify.success(`${user.firstname} ${user.lastname} přidán/a`);
   };
 
@@ -152,13 +152,13 @@ const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
     // the draft, with its unsaved staff, stands in for the stored shift
     const run = autoAssign(
       stored.map((s) => (s.id === draft.id ? draft : s)),
-      users.known(),
+      allUsers,
       { strategy, only: new Set([draft.id]) },
     );
-    const { employees } = run.shifts[index];
-    shifts.update({ ...stored[index], employees });
+    const { staffIds } = run.shifts[index];
+    shifts.update({ ...stored[index], staffIds });
     notify.success(`Nová přiřazení: ${run.assigned}`);
-    setDraft({ ...draft, employees });
+    setDraft({ ...draft, staffIds });
   };
 
   // Clearing interests is saved at once, not with the rest of the draft.
@@ -214,11 +214,11 @@ const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
         <div className={classes.list}>
           {[...interests].sort(byPreference).map((i) => (
             <InterestRow
-              key={i.email}
+              key={i.user.id}
               classes={classes}
               interest={i}
-              isAssigned={isAssigned(i.email)}
-              onAssign={() => assign(i.email)}
+              isAssigned={isAssigned(i.user)}
+              onAssign={() => assign(i.user)}
             />
           ))}
         </div>
@@ -234,8 +234,8 @@ ShiftInterestsPanel.propTypes = {
     // a string while the capacity field is being edited
     capacity: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     locked: PropTypes.bool,
-    employees: PropTypes.array.isRequired,
-    interests: PropTypes.array,
+    staffIds: PropTypes.arrayOf(PropTypes.number).isRequired,
+    interests: PropTypes.array.isRequired,
   }).isRequired,
   setDraft: PropTypes.func.isRequired,
 };

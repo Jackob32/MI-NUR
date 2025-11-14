@@ -4,8 +4,8 @@ import { moveShift, nextShiftId } from '../domain/shift.js';
 
 /** @import { Shift } from '../domain/types.js' */
 
-// v2: v1 data could hold duplicate shift ids (drag-and-drop bug) and old seed emails
-export const SHIFTS_KEY = 'shifts_events_v2';
+// v3: shifts reference users by id; v2 embedded copies of them (see migrate.js)
+export const SHIFTS_KEY = 'shifts_events_v3';
 
 /**
  * @param {any} e untrusted parsed storage, so any shape

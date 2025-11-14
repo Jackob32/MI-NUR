@@ -3,7 +3,7 @@ import { hasNumericId, removeWithRestore, reviveList } from './list.js';
 
 /** @import { User } from '../domain/types.js' */
 
-export const USERS_KEY = 'shifts_users_v2';
+export const USERS_KEY = 'shifts_users_v3';
 
 /** @param {User[]} users */
 export const employeeOptions = (users) =>
@@ -35,8 +35,5 @@ export function createUsersStore({ storage, seed }) {
       );
     },
     remove: (/** @type {number} */ id) => removeWithRestore(store, id),
-    // Shifts and interests can still name seed people deleted from the store;
-    // stored rows come first so an edited person wins over the seed row.
-    known: () => [...store.get(), ...seed],
   };
 }

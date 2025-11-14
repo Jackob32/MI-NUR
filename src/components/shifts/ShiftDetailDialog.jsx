@@ -11,6 +11,9 @@ import Typography from '@material-ui/core/Typography';
 import Lock from '@material-ui/icons/Lock';
 import { formatDuration } from '../../utils/date';
 import { INTEREST_LEVELS, levelById } from '../../domain/interest';
+import { staffOf } from '../../domain/shift';
+import { useStore } from '../../store/react.jsx';
+import { users } from '../../store/app.js';
 import { COLORS, mix } from '../../constants/colors';
 
 const styles = {
@@ -63,7 +66,7 @@ const styles = {
 const ShiftDetailDialog = ({
   classes,
   shift,
-  currentUserEmail,
+  currentUserId,
   showCapacity,
   showAssignees,
   onInterest,
@@ -72,13 +75,13 @@ const ShiftDetailDialog = ({
   // Keeps the last shift on screen while the dialog fades out after `shift`
   // is cleared.
   const [shown, setShown] = useState(shift);
+  const allUsers = useStore(users);
   if (shift && shift !== shown) setShown(shift);
   if (!shown) return null;
 
-  const myInterest = (shown.interests || []).find(
-    (i) => i.email === currentUserEmail,
-  );
-  const isMe = (emp) => emp.email === currentUserEmail;
+  const staff = staffOf(shown, allUsers);
+  const myInterest = shown.interests.find((i) => i.userId === currentUserId);
+  const isMe = (user) => user.id === currentUserId;
 
   return (
     <Dialog open={Boolean(shift)} onClose={onClose} maxWidth='sm' fullWidth>
@@ -106,8 +109,8 @@ const ShiftDetailDialog = ({
                 Obsazenost
               </Typography>
               <Typography variant='body2'>
-                {shown.employees.length} / {shown.capacity}
-                {shown.employees.length >= shown.capacity ? (
+                {staff.length} / {shown.capacity}
+                {staff.length >= shown.capacity ? (
                   <span className={`${classes.availability} ${classes.full}`}>
                     Plné
                   </span>
@@ -134,7 +137,7 @@ const ShiftDetailDialog = ({
           </div>
         )}
 
-        {showAssignees && shown.employees.length > 0 && (
+        {showAssignees && staff.length > 0 && (
           <div className={classes.assignees}>
             <Typography
               variant='caption'
@@ -144,17 +147,17 @@ const ShiftDetailDialog = ({
               Přiřazení zaměstnanci
             </Typography>
             <div className={classes.chips}>
-              {shown.employees.map((emp) => (
+              {staff.map((user) => (
                 <span
-                  key={emp.email}
+                  key={user.id}
                   className={
-                    isMe(emp)
+                    isMe(user)
                       ? `${classes.chip} ${classes.mineChip}`
                       : classes.chip
                   }
                 >
-                  {emp.firstname} {emp.lastname}
-                  {isMe(emp) ? ' (vy)' : ''}
+                  {user.firstname} {user.lastname}
+                  {isMe(user) ? ' (vy)' : ''}
                 </span>
               ))}
             </div>
@@ -210,7 +213,7 @@ const ShiftDetailDialog = ({
 ShiftDetailDialog.propTypes = {
   classes: PropTypes.object.isRequired,
   shift: PropTypes.object,
-  currentUserEmail: PropTypes.string,
+  currentUserId: PropTypes.number,
   showCapacity: PropTypes.bool,
   showAssignees: PropTypes.bool,
   onInterest: PropTypes.func.isRequired,

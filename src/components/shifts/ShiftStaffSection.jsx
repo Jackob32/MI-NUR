@@ -6,8 +6,10 @@ import { withStyles } from '@material-ui/core/styles';
 import Usertable from '../usertable/Usertable';
 import Autocomplete from '../autocomplete/Autocomplete';
 import { useNotify } from '../notify/Notify';
+import { useStore } from '../../store/react.jsx';
 import { users } from '../../store/app.js';
 import { employeeOptions } from '../../store/users.js';
+import { staffOf } from '../../domain/shift';
 
 const styles = {
   addRow: {
@@ -23,29 +25,30 @@ const styles = {
 
 const ShiftStaffSection = ({ classes, draft, setDraft }) => {
   const notify = useNotify();
+  const allUsers = useStore(users);
   const [pendingEmployee, setPendingEmployee] = useState(null);
 
   const add = () => {
     if (!pendingEmployee || !pendingEmployee.value) return;
     const user = pendingEmployee.value;
-    if (draft.employees.some((e) => e.email === user.email)) {
+    if (draft.staffIds.includes(user.id)) {
       notify.error('Tento zaměstnanec je již přiřazen k této směně.');
       return;
     }
     setPendingEmployee(null);
-    setDraft({ ...draft, employees: [...draft.employees, user] });
+    setDraft({ ...draft, staffIds: [...draft.staffIds, user.id] });
   };
 
-  const remove = (id) => {
-    const { id: shiftId, employees: before } = draft;
+  const remove = (userId) => {
+    const { id: shiftId, staffIds: before } = draft;
     setDraft((prev) => ({
       ...prev,
-      employees: before.filter((e) => e.id !== id),
+      staffIds: before.filter((id) => id !== userId),
     }));
     // The undo can fire after the editor was reopened on another shift.
     notify.undo('Zaměstnanec odebrán ze směny', () =>
       setDraft((prev) =>
-        prev.id === shiftId ? { ...prev, employees: before } : prev,
+        prev.id === shiftId ? { ...prev, staffIds: before } : prev,
       ),
     );
   };
@@ -60,8 +63,8 @@ const ShiftStaffSection = ({ classes, draft, setDraft }) => {
             onSubmit={add}
             id='shift-employee-search'
             label='Přidat zaměstnance'
-            options={employeeOptions(users.get()).filter(
-              (o) => !draft.employees.some((e) => e.email === o.value.email),
+            options={employeeOptions(allUsers).filter(
+              (o) => !draft.staffIds.includes(o.value.id),
             )}
           />
         </div>
@@ -78,7 +81,7 @@ const ShiftStaffSection = ({ classes, draft, setDraft }) => {
       <Grid container spacing={8} className={classes.staff}>
         <Grid item xs={12}>
           <Usertable
-            data={draft.employees || []}
+            data={staffOf(draft, allUsers)}
             onDelete={remove}
             initialRowsPerPage={3}
             compact
@@ -93,7 +96,7 @@ ShiftStaffSection.propTypes = {
   classes: PropTypes.object.isRequired,
   draft: PropTypes.shape({
     id: PropTypes.number.isRequired,
-    employees: PropTypes.array.isRequired,
+    staffIds: PropTypes.arrayOf(PropTypes.number).isRequired,
   }).isRequired,
   setDraft: PropTypes.func.isRequired,
 };

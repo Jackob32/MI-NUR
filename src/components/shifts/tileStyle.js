@@ -1,4 +1,4 @@
-import { fillState } from '../../domain/shift.js';
+import { fillState, staffOf } from '../../domain/shift.js';
 import { levelById } from '../../domain/interest.js';
 import { COLORS, STATUS, mix } from '../../constants/colors.js';
 
@@ -7,9 +7,9 @@ const solid = (backgroundColor) => ({
   style: { backgroundColor, color: COLORS.onColor, borderRadius: '6px' },
 });
 
-export function shiftTileStyle(shift, viewer) {
+export function shiftTileStyle(shift, viewer, users) {
   if (viewer === 'manager') {
-    return solid(shift.color || STATUS[fillState(shift)]);
+    return solid(shift.color || STATUS[fillState(shift, users)]);
   }
 
   // Solid tiles are facts (assigned / open / full); a light tile with a
@@ -28,6 +28,6 @@ export function shiftTileStyle(shift, viewer) {
       },
     };
   }
-  const booked = shift.employees.length >= shift.capacity;
+  const booked = staffOf(shift, users).length >= shift.capacity;
   return solid(booked ? STATUS.booked : STATUS.open);
 }

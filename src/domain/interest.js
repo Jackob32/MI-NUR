@@ -51,8 +51,8 @@ export const isEligible = (id) => levelById(id)?.rank != null;
 const rankOf = (id) => levelById(id)?.rank ?? Infinity;
 
 /**
- * @param {Interest} a
- * @param {Interest} b
+ * @param {Pick<Interest, 'level'>} a
+ * @param {Pick<Interest, 'level'>} b
  */
 export const byPreference = (a, b) => {
   const ra = rankOf(a.level);

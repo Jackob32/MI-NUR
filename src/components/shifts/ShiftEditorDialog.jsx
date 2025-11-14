@@ -19,9 +19,9 @@ import { useNotify } from '../notify/Notify';
 import ShiftColorPicker from './ShiftColorPicker';
 import ShiftStaffSection from './ShiftStaffSection';
 import ShiftInterestsPanel from './ShiftInterestsPanel';
-import { shifts } from '../../store/app.js';
+import { shifts, users } from '../../store/app.js';
 import { toDatetimeLocal } from '../../utils/date';
-import { doubleBooked, parseCapacity } from '../../domain/shift';
+import { doubleBooked, parseCapacity, staffOf } from '../../domain/shift';
 import { COLORS } from '../../constants/colors';
 
 const editorStyles = (theme) => ({
@@ -79,7 +79,11 @@ const ShiftEditorDialog = ({
       notify.error('Začátek směny musí být před koncem.');
       return;
     }
-    const conflicts = doubleBooked(saved, saved.employees, shifts.get());
+    const conflicts = doubleBooked(
+      saved,
+      staffOf(saved, users.get()),
+      shifts.get(),
+    );
     if (conflicts.length > 0) {
       const names = conflicts
         .map((c) => `${c.firstname} ${c.lastname}`)

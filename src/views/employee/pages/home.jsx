@@ -12,6 +12,7 @@ import styles from '../../../styles';
 import { withStore } from '../../../store/react.jsx';
 import { managerSettings } from '../../../store/settings.js';
 import { shifts } from '../../../store/app.js';
+import { findUser } from '../../../data';
 import { workload } from '../../../domain/shift';
 import { COLORS, STATUS, mix } from '../../../constants/colors';
 import { INTEREST_LEVELS } from '../../../domain/interest';
@@ -43,10 +44,11 @@ class Home extends React.Component {
 
     const { interestMode } = settings;
 
-    const { totalShifts, weekHours, monthHours } = workload(
-      this.props.user.email,
-      this.props.shifts,
-    );
+    // the session holds an email; shifts hold user ids
+    const me = findUser(this.props.user.email);
+    const { totalShifts, weekHours, monthHours } = me
+      ? workload(me.id, this.props.shifts)
+      : { totalShifts: 0, weekHours: 0, monthHours: 0 };
 
     return (
       <div className={classes.pageRoot}>
@@ -130,10 +132,7 @@ class Home extends React.Component {
           )}
         </Paper>
 
-        <EmployeeCalendar
-          filter={filter}
-          currentUserEmail={this.props.user.email}
-        />
+        <EmployeeCalendar filter={filter} currentUserId={me?.id} />
       </div>
     );
   }

@@ -16,55 +16,51 @@ const byStart = (a, b) =>
  * @param {{ strategy: 'mrv' | 'greedy' | 'balanced', only?: Set<number> }} options
  */
 export function autoAssign(shifts, users, { strategy, only }) {
-  /** @type {Map<string, User>} */
-  const people = new Map();
-  users.forEach((u) => {
-    if (!people.has(u.email)) people.set(u.email, u);
-  });
+  const known = new Set(users.map((u) => u.id));
 
   // every shift gets an entry here, so a lookup by shift id never misses
-  const staff = /** @type {{ get(id: number): User[] }} */ (
-    new Map(shifts.map((s) => [s.id, [...s.employees]]))
+  const staff = /** @type {{ get(id: number): number[] }} */ (
+    new Map(shifts.map((s) => [s.id, [...s.staffIds]]))
   );
   // greedy ranks by preference alone, so it keeps no hour tally
   const hours = strategy === 'greedy' ? null : scheduledHours(shifts);
 
   /**
    * @param {Shift} shift
-   * @param {string} email
+   * @param {number} userId
    */
-  const isOn = (shift, email) =>
-    staff.get(shift.id).some((e) => e.email === email);
+  const isOn = (shift, userId) => staff.get(shift.id).includes(userId);
 
   /**
    * @param {Shift} shift
-   * @param {string} email
+   * @param {number} userId
    */
-  // by email, not id, because interests only carry the email
-  const busyElsewhere = (shift, email) =>
+  const busyElsewhere = (shift, userId) =>
     shifts.some(
       (other) =>
-        other.id !== shift.id && overlaps(other, shift) && isOn(other, email),
+        other.id !== shift.id && overlaps(other, shift) && isOn(other, userId),
     );
 
   /** @param {Shift} shift */
-  const freePlaces = (shift) =>
-    Math.max(0, shift.capacity - staff.get(shift.id).length);
+  const freePlaces = (shift) => {
+    const filled = staff.get(shift.id).filter((id) => known.has(id)).length;
+    return Math.max(0, shift.capacity - filled);
+  };
 
   /** @param {Shift} shift */
   const eligibleFor = (shift) =>
-    (shift.interests || []).filter(
+    shift.interests.filter(
       (i) =>
         isEligible(i.level) &&
-        people.has(i.email) &&
-        !isOn(shift, i.email) &&
-        !busyElsewhere(shift, i.email),
+        known.has(i.userId) &&
+        !isOn(shift, i.userId) &&
+        !busyElsewhere(shift, i.userId),
     );
 
   const rank = hours
     ? /** @type {(a: Interest, b: Interest) => number} */ (
         (a, b) =>
-          byPreference(a, b) || (hours[a.email] || 0) - (hours[b.email] || 0)
+          byPreference(a, b) || (hours[a.userId] || 0) - (hours[b.userId] || 0)
       )
     : byPreference;
 
@@ -72,10 +68,9 @@ export function autoAssign(shifts, users, { strategy, only }) {
   /** @param {Shift} shift */
   const fill = (shift) => {
     const picks = eligibleFor(shift).sort(rank).slice(0, freePlaces(shift));
-    picks.forEach(({ email }) => {
-      // eligibleFor only offers emails present in people
-      staff.get(shift.id).push(/** @type {User} */ (people.get(email)));
-      if (hours) hours[email] = (hours[email] || 0) + durationHours(shift);
+    picks.forEach(({ userId }) => {
+      staff.get(shift.id).push(userId);
+      if (hours) hours[userId] = (hours[userId] || 0) + durationHours(shift);
       assigned++;
     });
   };
@@ -84,7 +79,7 @@ export function autoAssign(shifts, users, { strategy, only }) {
     (s) =>
       !s.locked &&
       (!only || only.has(s.id)) &&
-      (s.interests || []).some((i) => isEligible(i.level)),
+      s.interests.some((i) => isEligible(i.level)),
   );
 
   if (strategy === 'mrv') {
@@ -114,9 +109,9 @@ export function autoAssign(shifts, users, { strategy, only }) {
 
   return {
     shifts: shifts.map((s) =>
-      staff.get(s.id).length === s.employees.length
+      staff.get(s.id).length === s.staffIds.length
         ? s
-        : { ...s, employees: staff.get(s.id) },
+        : { ...s, staffIds: staff.get(s.id) },
     ),
     assigned,
     considered: candidates.length,

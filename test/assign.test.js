@@ -11,12 +11,7 @@ const user = (name) => ({
   lastname: name,
 });
 
-const interest = (level) => (person) => ({
-  email: person.email,
-  firstname: person.firstname,
-  lastname: person.lastname,
-  level,
-});
+const interest = (level) => (person) => ({ userId: person.id, level });
 const want = interest('want');
 const can = interest('can');
 const preferNot = interest('prefer_not');
@@ -34,14 +29,13 @@ const shift = (id, hours, interests, extra = {}) => {
     end: new Date(2026, 10, day, to),
     capacity: 1,
     locked: false,
-    employees: [],
+    staffIds: [],
     interests,
     ...extra,
   };
 };
 
-const staff = (shifts, id) =>
-  shifts.find((s) => s.id === id).employees.map((e) => e.id);
+const staff = (shifts, id) => shifts.find((s) => s.id === id).staffIds;
 
 // A and B overlap in time; X wants both, Y can only do A.
 const X = user('x');
@@ -93,7 +87,7 @@ test('keeps existing staff and never exceeds capacity', () => {
   const W = user('w');
   const half = shift(1, '08-16', [want(Z), want(X), want(Y), can(W)], {
     capacity: 2,
-    employees: [Z],
+    staffIds: [Z.id],
   });
   for (const strategy of STRATEGIES) {
     const { shifts, assigned } = autoAssign([half], [X, Y, Z, W], {
@@ -105,7 +99,7 @@ test('keeps existing staff and never exceeds capacity', () => {
 });
 
 test('skips a person manually assigned to an overlapping shift', () => {
-  const manual = shift(1, '08-16', [], { employees: [X] });
+  const manual = shift(1, '08-16', [], { staffIds: [X.id] });
   const open = shift(2, '10-18', [want(X), can(Y)]);
   for (const strategy of STRATEGIES) {
     const { shifts } = autoAssign([manual, open], [X, Y], { strategy });
@@ -115,7 +109,7 @@ test('skips a person manually assigned to an overlapping shift', () => {
 });
 
 test('staff on a locked shift still block an overlapping shift', () => {
-  const locked = shift(1, '08-16', [], { locked: true, employees: [X] });
+  const locked = shift(1, '08-16', [], { locked: true, staffIds: [X.id] });
   const open = shift(2, '10-18', [want(X), can(Y)]);
   for (const strategy of STRATEGIES) {
     const { shifts } = autoAssign([locked, open], [X, Y], { strategy });
@@ -124,7 +118,7 @@ test('staff on a locked shift still block an overlapping shift', () => {
 });
 
 test('a shift that starts as another ends is not a clash', () => {
-  const morning = shift(1, '06-14', [], { employees: [X] });
+  const morning = shift(1, '06-14', [], { staffIds: [X.id] });
   const evening = shift(2, '14-22', [want(X)]);
   for (const strategy of STRATEGIES) {
     const { shifts } = autoAssign([morning, evening], [X], { strategy });
@@ -158,7 +152,7 @@ test('only fills the listed shifts', () => {
   assert.equal(considered, 1);
 });
 
-test('skips interests whose email matches no user', () => {
+test('skips interests whose user is not in the list', () => {
   const ghost = user('ghost');
   const open = shift(1, '08-16', [want(ghost), can(Y)]);
   for (const strategy of STRATEGIES) {
@@ -168,23 +162,17 @@ test('skips interests whose email matches no user', () => {
   }
 });
 
-test('assigns the user object, not the interest', () => {
-  const { shifts } = autoAssign([shift(1, '08-16', [want(X)])], [X], {
-    strategy: 'greedy',
-  });
-  assert.equal(shifts[0].employees[0], X);
-});
-
-test('the first user with an email wins', () => {
-  const stale = { ...X, firstname: 'stale' };
-  const { shifts } = autoAssign([shift(1, '08-16', [want(X)])], [X, stale], {
-    strategy: 'greedy',
-  });
-  assert.equal(shifts[0].employees[0], X);
+test('an id with no user takes no place and stays on the shift', () => {
+  const ghost = user('ghost');
+  const open = shift(1, '08-16', [want(X)], { staffIds: [ghost.id] });
+  for (const strategy of STRATEGIES) {
+    const { shifts } = autoAssign([open], [X], { strategy });
+    assert.deepEqual(staff(shifts, 1), ['ghost', 'x'], strategy);
+  }
 });
 
 test('balanced prefers the person with fewer scheduled hours at equal preference', () => {
-  const worked = shift(1, '08-16+2', [], { employees: [X] });
+  const worked = shift(1, '08-16+2', [], { staffIds: [X.id] });
   const open = shift(2, '08-16', [want(X), want(Y)]);
   assert.deepEqual(
     staff(

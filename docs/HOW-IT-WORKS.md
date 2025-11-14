@@ -112,12 +112,14 @@ This is a UX prototype, so some rules are advisory or absent:
 
 Everything is stored per browser in `localStorage`:
 
-| Key                              | Content                     |
-| -------------------------------- | --------------------------- |
-| `shifts_events_v2`               | shifts                      |
-| `shifts_users_v2`                | users                       |
-| `shifts_settings_v1_*`           | manager and notification settings |
-| `shifts_session_v1`              | signed-in email             |
+| Key                    | Content                                 |
+| ---------------------- | --------------------------------------- |
+| `shifts_events_v3`     | shifts; staff and interests as user ids |
+| `shifts_users_v3`      | users                                   |
+| `shifts_settings_v1_*` | manager and notification settings       |
+| `shifts_session_v1`    | signed-in email                         |
+
+Shifts name people only by user id, so renaming a user or changing their email shows on every shift. Data saved by an older version under `shifts_events_v2` / `shifts_users_v2` (shifts held copies of the people) is converted once on the first load; anyone it cannot match to a user by email or id is dropped. The v2 keys are left untouched.
 
 Until the first change, the demo shows seed data placed relative to today. To start over, clear the site data in the browser (DevTools → Application → Clear storage).
 

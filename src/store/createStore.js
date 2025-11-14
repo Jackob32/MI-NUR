@@ -7,7 +7,7 @@
  */
 
 /** @returns {Storage | undefined} */
-const defaultStorage = () => {
+export const defaultStorage = () => {
   try {
     return globalThis.localStorage;
   } catch {
