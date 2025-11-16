@@ -108,7 +108,7 @@ export const workload = (userId, shifts, now = new Date()) => {
 };
 
 /**
- * @param {Shift[]} events
+ * @param {Shift[]} shifts
  * @param {number} id
  * @param {Partial<Shift>} changes
  */
@@ -116,13 +116,15 @@ export const workload = (userId, shifts, now = new Date()) => {
  * Matches by id: the calendar passes back display copies, so object identity
  * (indexOf) finds nothing and splice(-1) would overwrite the last shift.
  */
-export function moveShift(events, id, changes) {
-  return events.map((ev) => (ev.id === id ? { ...ev, ...changes } : ev));
+export function moveShift(shifts, id, changes) {
+  return shifts.map((shift) =>
+    shift.id === id ? { ...shift, ...changes } : shift,
+  );
 }
 
-/** @param {Pick<Shift, 'id'>[]} events */
-export function nextShiftId(events) {
-  return events.reduce((max, ev) => Math.max(max, ev.id), -1) + 1;
+/** @param {Pick<Shift, 'id'>[]} shifts */
+export function nextShiftId(shifts) {
+  return shifts.reduce((max, shift) => Math.max(max, shift.id), -1) + 1;
 }
 
 /**

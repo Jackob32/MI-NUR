@@ -4,7 +4,7 @@ import BigCalendar from 'react-big-calendar';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import moment from 'moment';
-import './Cal.css';
+import './ShiftCalendar.css';
 import Toolbar from './Toolbar';
 import Event from './Event';
 import { shiftTileStyle } from '../shifts/tileStyle';
@@ -56,10 +56,10 @@ export const initialView = () => (window.innerWidth < 600 ? 'day' : 'week');
  * Managers edit on the calendar (select a slot, drag, resize) and also get
  * the work-week view; employees keep react-big-calendar's default views.
  */
-const ShiftCalendar = ({ viewer, shifts, ...calendarProps }) => {
+const ShiftCalendar = ({ role, shifts, ...calendarProps }) => {
   const [defaultView] = useState(initialView);
   const allUsers = useStore(users);
-  const isManager = viewer === 'manager';
+  const isManager = role === 'manager';
   const Calendar = isManager ? DragAndDropCalendar : BigCalendar;
   const managerProps = isManager && {
     selectable: true,
@@ -78,7 +78,7 @@ const ShiftCalendar = ({ viewer, shifts, ...calendarProps }) => {
       defaultDate={new Date()}
       style={{ height: '100vh' }}
       showMultiDayTimes
-      eventPropGetter={(shift) => shiftTileStyle(shift, viewer, allUsers)}
+      eventPropGetter={(shift) => shiftTileStyle(shift, role, allUsers)}
       messages={MESSAGES}
       components={COMPONENTS}
       {...managerProps}
@@ -88,7 +88,7 @@ const ShiftCalendar = ({ viewer, shifts, ...calendarProps }) => {
 };
 
 ShiftCalendar.propTypes = {
-  viewer: PropTypes.oneOf(['manager', 'employee']).isRequired,
+  role: PropTypes.oneOf(['manager', 'employee']).isRequired,
   shifts: PropTypes.array.isRequired,
 };
 

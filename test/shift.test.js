@@ -26,27 +26,27 @@ const shiftOn = (id, day) => ({
 });
 
 test('moveShift moves the shift that has the id, even when given a copy', () => {
-  const events = [
+  const shifts = [
     shiftOn(0, 24),
     shiftOn(1, 25),
     shiftOn(2, 26),
     shiftOn(3, 28),
   ];
   // react-big-calendar hands back a display copy, never the stored object
-  const displayCopy = { ...events[2], _showCapacity: true };
+  const displayCopy = { ...shifts[2], _showCapacity: true };
   const start = new Date(2026, 10, 27, 6);
   const end = new Date(2026, 10, 27, 14);
 
-  const next = moveShift(events, displayCopy.id, { start, end });
+  const next = moveShift(shifts, displayCopy.id, { start, end });
 
   assert.equal(next.length, 4);
   assert.deepEqual(
-    next.map((e) => e.id),
+    next.map((shift) => shift.id),
     [0, 1, 2, 3],
   );
   assert.equal(next[2].start, start);
   assert.equal(next[2].end, end);
-  assert.equal(next[3], events[3], 'the last shift must stay untouched');
+  assert.equal(next[3], shifts[3], 'the last shift must stay untouched');
   assert.equal(
     '_showCapacity' in next[2],
     false,
@@ -55,9 +55,9 @@ test('moveShift moves the shift that has the id, even when given a copy', () => 
 });
 
 test('moveShift leaves the list unchanged for an unknown id', () => {
-  const events = [shiftOn(0, 24), shiftOn(1, 25)];
-  const next = moveShift(events, 99, { start: new Date(), end: new Date() });
-  assert.deepEqual(next, events);
+  const shifts = [shiftOn(0, 24), shiftOn(1, 25)];
+  const next = moveShift(shifts, 99, { start: new Date(), end: new Date() });
+  assert.deepEqual(next, shifts);
 });
 
 test('nextShiftId continues after the highest stored id, not the seed length', () => {

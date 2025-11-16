@@ -7,8 +7,8 @@ import ArrowForwardIos from '@material-ui/icons/ArrowForwardIosSharp';
 import ArrowBackIos from '@material-ui/icons/ArrowBackIosSharp';
 import { COLORS, alpha } from '../../constants/colors';
 
-// Renders inside .rbc-calendar, which Cal.css styles as the card; this is
-// only its header row, so no shadow or outer border.
+// Renders inside .rbc-calendar, which ShiftCalendar.css styles as the card;
+// this is only its header row, so no shadow or outer border.
 const styles = (theme) => ({
   root: {
     display: 'flex',

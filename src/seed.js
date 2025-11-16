@@ -100,7 +100,7 @@ const users = [
 
 const i = (userId, level) => ({ userId, level });
 
-const events = [
+const shifts = [
   {
     id: 0,
     title: 'Ranní směna',
@@ -357,4 +357,4 @@ const events = [
   },
 ];
 
-export { users, events };
+export { users, shifts };

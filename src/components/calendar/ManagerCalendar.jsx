@@ -77,10 +77,10 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
     notify.success(`Směna ${copy.title} byla zduplikována`);
   };
 
-  const copyToNextWeek = (draft) => {
+  const copyToNextWeek = (shift) => {
     shifts.add([
       {
-        ...shiftByWeeks(draft, 1),
+        ...shiftByWeeks(shift, 1),
         staffIds: [],
         interests: [],
         locked: false,
@@ -105,7 +105,7 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
   };
 
   // `event` is the calendar's display copy: update the stored shift by id
-  const moveShift = ({ event, start, end, isAllDay: droppedOnAllDaySlot }) => {
+  const dropShift = ({ event, start, end, isAllDay: droppedOnAllDaySlot }) => {
     const allDay =
       event.allDay && !droppedOnAllDaySlot
         ? false
@@ -152,11 +152,11 @@ const ManagerCalendar = ({ filter, employeeFilter }) => {
       )}
 
       <ShiftCalendar
-        viewer='manager'
+        role='manager'
         shifts={visible}
         onSelectEvent={openEditor}
         onSelectSlot={({ start, end }) => setPendingSlot({ start, end })}
-        onEventDrop={moveShift}
+        onEventDrop={dropShift}
         onEventResize={resizeShift}
         onNavigate={setDate}
         view={view}

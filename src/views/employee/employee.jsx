@@ -59,7 +59,7 @@ class Employee extends React.Component {
               render={(props) => (
                 <Settings
                   {...props}
-                  auth='employee'
+                  role='employee'
                   login={navData.login}
                   handleSubmit={this.handleSubmit}
                 />

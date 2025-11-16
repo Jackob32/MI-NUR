@@ -64,7 +64,7 @@ class Usermanager extends React.Component {
       isEditModalOpen: false,
       isConfirmDeleteOpen: false,
       pendingDeleteId: null,
-      edituser: {
+      userDraft: {
         firstname: '',
         lastname: '',
         weeklyHours: 0,
@@ -74,14 +74,14 @@ class Usermanager extends React.Component {
     };
   }
 
-  handleClickOpen = () => this.setState({ isEditModalOpen: true });
+  openEditor = () => this.setState({ isEditModalOpen: true });
   handleClose = () => this.setState({ isEditModalOpen: false });
 
   handleSubmit = () => {
     const user = {
-      ...this.state.edituser,
-      email: this.state.edituser.email.trim(),
-      weeklyHours: Number(this.state.edituser.weeklyHours) || 0,
+      ...this.state.userDraft,
+      email: this.state.userDraft.email.trim(),
+      weeklyHours: Number(this.state.userDraft.weeklyHours) || 0,
     };
     users.upsert(user);
     this.handleClose();
@@ -105,20 +105,20 @@ class Usermanager extends React.Component {
 
   handleEdit = (id) => {
     const index = this.props.users.findIndex((item) => item.id === id);
-    this.setState({ edituser: { ...this.props.users[index] } });
-    this.handleClickOpen();
+    this.setState({ userDraft: { ...this.props.users[index] } });
+    this.openEditor();
   };
 
   handleDialogChange = (prop) => (event) => {
     const val = event.target.value;
     this.setState((prevState) => ({
-      edituser: { ...prevState.edituser, [prop]: val },
+      userDraft: { ...prevState.userDraft, [prop]: val },
     }));
   };
 
   handleNewUser = () => {
     this.setState({
-      edituser: {
+      userDraft: {
         id: nextUserId(this.props.users, shifts.get()),
         firstname: '',
         lastname: '',
@@ -127,13 +127,13 @@ class Usermanager extends React.Component {
         role: 'employee',
       },
     });
-    this.handleClickOpen();
+    this.openEditor();
   };
 
   render() {
     const { classes } = this.props;
-    const { edituser, search, scheduledHours } = this.state;
-    const isNew = this.props.users.findIndex((r) => r.id === edituser.id) < 0;
+    const { userDraft, search, scheduledHours } = this.state;
+    const isNew = this.props.users.findIndex((r) => r.id === userDraft.id) < 0;
 
     const filteredRows = search
       ? this.props.users.filter((r) =>
@@ -233,7 +233,7 @@ class Usermanager extends React.Component {
                   <Input
                     id='edit-firstname'
                     type='text'
-                    value={edituser.firstname}
+                    value={userDraft.firstname}
                     onChange={this.handleDialogChange('firstname')}
                     autoFocus
                   />
@@ -245,7 +245,7 @@ class Usermanager extends React.Component {
                   <Input
                     id='edit-lastname'
                     type='text'
-                    value={edituser.lastname}
+                    value={userDraft.lastname}
                     onChange={this.handleDialogChange('lastname')}
                   />
                 </FormControl>
@@ -256,7 +256,7 @@ class Usermanager extends React.Component {
                   <Input
                     id='edit-email'
                     type='email'
-                    value={edituser.email}
+                    value={userDraft.email}
                     onChange={this.handleDialogChange('email')}
                   />
                 </FormControl>
@@ -267,7 +267,7 @@ class Usermanager extends React.Component {
                   <Select
                     native
                     inputProps={{ id: 'edit-role' }}
-                    value={edituser.role || 'employee'}
+                    value={userDraft.role || 'employee'}
                     onChange={this.handleDialogChange('role')}
                   >
                     <option value='employee'>Zaměstnanec</option>
@@ -284,7 +284,7 @@ class Usermanager extends React.Component {
                     id='edit-weekly-hours'
                     type='number'
                     inputProps={{ min: 0 }}
-                    value={edituser.weeklyHours}
+                    value={userDraft.weeklyHours}
                     onChange={this.handleDialogChange('weeklyHours')}
                   />
                 </FormControl>
@@ -298,7 +298,7 @@ class Usermanager extends React.Component {
               color='primary'
               onClick={this.handleSubmit}
               disabled={
-                !edituser.firstname || !edituser.lastname || !edituser.email
+                !userDraft.firstname || !userDraft.lastname || !userDraft.email
               }
             >
               {isNew ? 'Vytvořit' : 'Uložit'}

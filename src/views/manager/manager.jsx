@@ -31,7 +31,7 @@ class Manager extends React.Component {
               render={(props) => (
                 <Settings
                   {...props}
-                  auth='manager'
+                  role='manager'
                   login={navData.login}
                   handleSubmit={this.handleSubmit}
                 />

@@ -25,7 +25,7 @@ class Settings extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      edituser: this.props.login,
+      profile: this.props.login,
       saved: false,
     };
   }
@@ -33,13 +33,13 @@ class Settings extends React.Component {
   handleDialogChange = (prop) => (event) => {
     const val = event.target.value;
     this.setState((prevState) => ({
-      edituser: { ...prevState.edituser, [prop]: val },
+      profile: { ...prevState.profile, [prop]: val },
       saved: false,
     }));
   };
 
   handleSubmit = () => {
-    this.props.handleSubmit(this.state.edituser);
+    this.props.handleSubmit(this.state.profile);
     this.setState({ saved: true });
   };
 
@@ -53,20 +53,20 @@ class Settings extends React.Component {
 
     return (
       <div className={classes.pageRoot}>
-        {this.props.auth === 'employee' && (
+        {this.props.role === 'employee' && (
           <SettingsSection title='Nastavení notifikací'>
             <NotificationSettings />
           </SettingsSection>
         )}
 
-        {this.props.auth === 'manager' && (
+        {this.props.role === 'manager' && (
           <InterestModeSection
             interestMode={settings.interestMode}
             toggleHandler={this.handleManagerToggle}
           />
         )}
 
-        {this.props.auth === 'manager' && (
+        {this.props.role === 'manager' && (
           <EmployeeVisibilitySection
             showCapacity={settings.employeeShowCapacity !== false}
             showAssignees={settings.employeeShowAssignees !== false}
@@ -88,7 +88,7 @@ class Settings extends React.Component {
                   label='Jméno'
                   className={classes.textField}
                   margin='normal'
-                  value={this.state.edituser.firstname || ''}
+                  value={this.state.profile.firstname || ''}
                   onChange={this.handleDialogChange('firstname')}
                   fullWidth
                 />
@@ -100,7 +100,7 @@ class Settings extends React.Component {
                   label='Příjmení'
                   className={classes.textField}
                   margin='normal'
-                  value={this.state.edituser.lastname || ''}
+                  value={this.state.profile.lastname || ''}
                   onChange={this.handleDialogChange('lastname')}
                   fullWidth
                 />
@@ -112,7 +112,7 @@ class Settings extends React.Component {
                   label='Email'
                   className={classes.textField}
                   margin='normal'
-                  value={this.state.edituser.email || ''}
+                  value={this.state.profile.email || ''}
                   onChange={this.handleDialogChange('email')}
                   type='email'
                   fullWidth
@@ -149,7 +149,7 @@ Settings.propTypes = {
   classes: PropTypes.object.isRequired,
   login: PropTypes.object.isRequired,
   handleSubmit: PropTypes.func.isRequired,
-  auth: PropTypes.string,
+  role: PropTypes.oneOf(['manager', 'employee']).isRequired,
   settings: PropTypes.object.isRequired,
 };
 

@@ -1,6 +1,6 @@
 import { staffOf } from '../domain/shift.js';
 
-export function exportShiftsToCSV(events, users) {
+export function exportShiftsToCSV(shifts, users) {
   const headers = [
     'ID',
     'Název',
@@ -11,15 +11,15 @@ export function exportShiftsToCSV(events, users) {
     'Uzamčeno',
     'Poznámka',
   ];
-  const rows = events.map((e) => [
-    e.id,
-    `"${(e.title || '').replace(/"/g, '""')}"`,
-    new Date(e.start).toLocaleString('cs-CZ'),
-    new Date(e.end).toLocaleString('cs-CZ'),
-    e.capacity,
-    staffOf(e, users).length,
-    e.locked ? 'Ano' : 'Ne',
-    `"${(e.note || '').replace(/"/g, '""')}"`,
+  const rows = shifts.map((shift) => [
+    shift.id,
+    `"${(shift.title || '').replace(/"/g, '""')}"`,
+    new Date(shift.start).toLocaleString('cs-CZ'),
+    new Date(shift.end).toLocaleString('cs-CZ'),
+    shift.capacity,
+    staffOf(shift, users).length,
+    shift.locked ? 'Ano' : 'Ne',
+    `"${(shift.note || '').replace(/"/g, '""')}"`,
   ]);
   const csv = [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });

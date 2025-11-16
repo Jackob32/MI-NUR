@@ -7,8 +7,8 @@ const solid = (backgroundColor) => ({
   style: { backgroundColor, color: COLORS.onColor, borderRadius: '6px' },
 });
 
-export function shiftTileStyle(shift, viewer, users) {
-  if (viewer === 'manager') {
+export function shiftTileStyle(shift, role, users) {
+  if (role === 'manager') {
     return solid(shift.color || STATUS[fillState(shift, users)]);
   }
 

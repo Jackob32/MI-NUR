@@ -131,7 +131,7 @@ const EmployeeCalendar = ({ filter, currentUserId }) => {
       )}
 
       <ShiftCalendar
-        viewer='employee'
+        role='employee'
         shifts={tiles}
         onSelectEvent={selectShift}
       />
