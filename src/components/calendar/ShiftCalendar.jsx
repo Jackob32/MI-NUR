@@ -13,7 +13,6 @@ import { users } from '../../store/app.js';
 
 const localizer = BigCalendar.momentLocalizer(moment);
 const DragAndDropCalendar = withDragAndDrop(BigCalendar);
-const ALL_VIEWS = Object.values(BigCalendar.Views);
 
 // Labels react-big-calendar renders itself (agenda headers, overflow link)
 const MESSAGES = {
@@ -52,10 +51,7 @@ const COMPONENTS = {
 // Phones get the day view; a 7-column week is unreadable at 375px
 export const initialView = () => (window.innerWidth < 600 ? 'day' : 'week');
 
-/*
- * Managers edit on the calendar (select a slot, drag, resize) and also get
- * the work-week view; employees keep react-big-calendar's default views.
- */
+// Managers edit on the calendar: select a slot, drag, resize.
 const ShiftCalendar = ({ role, shifts, ...calendarProps }) => {
   const [defaultView] = useState(initialView);
   const allUsers = useStore(users);
@@ -65,7 +61,6 @@ const ShiftCalendar = ({ role, shifts, ...calendarProps }) => {
     selectable: true,
     resizable: true,
     longPressThreshold: 0,
-    views: ALL_VIEWS,
   };
 
   return (

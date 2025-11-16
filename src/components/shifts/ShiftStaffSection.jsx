@@ -60,7 +60,6 @@ const ShiftStaffSection = ({ classes, draft, setDraft }) => {
           <Autocomplete
             value={pendingEmployee}
             onChange={setPendingEmployee}
-            onSubmit={add}
             id='shift-employee-search'
             label='Přidat zaměstnance'
             options={employeeOptions(allUsers).filter(

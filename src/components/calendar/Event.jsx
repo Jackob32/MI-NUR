@@ -3,7 +3,7 @@ import { withStyles } from '@material-ui/core/styles';
 import Lock from '@material-ui/icons/Lock';
 import CheckCircle from '@material-ui/icons/CheckCircle';
 import { formatDuration } from '../../utils/date';
-import { levelById } from '../../domain/interest';
+import { INTEREST_LEVELS } from '../../domain/interest';
 import { interestsOf, staffOf } from '../../domain/shift';
 import { useStore } from '../../store/react.jsx';
 import { users } from '../../store/app.js';
@@ -114,20 +114,18 @@ const styles = {
 };
 
 function InterestChip({ classes, level, count, light }) {
-  const cfg = levelById(level);
-  if (!cfg || count === 0) return null;
   return (
     <span
       className={classes.chip}
       style={{
         // the chip palette is tuned for dark tiles; on a light tile use the text colour
-        color: light ? 'inherit' : mix(cfg.color, COLORS.onColor, 0.55),
+        color: light ? 'inherit' : mix(level.color, COLORS.onColor, 0.55),
         background: light
           ? alpha(COLORS.ink1, 0.07)
           : alpha(COLORS.onColor, 0.12),
       }}
     >
-      {cfg.symbol}
+      {level.symbol}
       {count}
     </span>
   );
@@ -135,7 +133,10 @@ function InterestChip({ classes, level, count, light }) {
 
 InterestChip.propTypes = {
   classes: PropTypes.object.isRequired,
-  level: PropTypes.string.isRequired,
+  level: PropTypes.shape({
+    symbol: PropTypes.string.isRequired,
+    color: PropTypes.string.isRequired,
+  }).isRequired,
   count: PropTypes.number.isRequired,
   light: PropTypes.bool.isRequired,
 };
@@ -148,14 +149,10 @@ function Event({ classes, event }) {
   const hasMeta = duration || event.note;
   const interests = interestsOf(event, allUsers);
 
-  const counts = {
-    want: interests.filter((i) => i.level === 'want').length,
-    can: interests.filter((i) => i.level === 'can').length,
-    available: interests.filter((i) => i.level === 'available').length,
-    prefer_not: interests.filter((i) => i.level === 'prefer_not').length,
-    cannot: interests.filter((i) => i.level === 'cannot').length,
-  };
-  const hasInterests = Object.values(counts).some((n) => n > 0);
+  const chips = INTEREST_LEVELS.map((level) => ({
+    level,
+    count: interests.filter((i) => i.level === level.id).length,
+  })).filter(({ count }) => count > 0);
 
   const hasUnassignedPositive = interests.some(
     (i) =>
@@ -202,38 +199,17 @@ function Event({ classes, event }) {
         </div>
       )}
 
-      {hasInterests && (
+      {chips.length > 0 && (
         <div className={classes.interestRow}>
-          <InterestChip
-            classes={classes}
-            level='want'
-            count={counts.want}
-            light={light}
-          />
-          <InterestChip
-            classes={classes}
-            level='can'
-            count={counts.can}
-            light={light}
-          />
-          <InterestChip
-            classes={classes}
-            level='available'
-            count={counts.available}
-            light={light}
-          />
-          <InterestChip
-            classes={classes}
-            level='prefer_not'
-            count={counts.prefer_not}
-            light={light}
-          />
-          <InterestChip
-            classes={classes}
-            level='cannot'
-            count={counts.cannot}
-            light={light}
-          />
+          {chips.map(({ level, count }) => (
+            <InterestChip
+              key={level.id}
+              classes={classes}
+              level={level}
+              count={count}
+              light={light}
+            />
+          ))}
         </div>
       )}
     </div>

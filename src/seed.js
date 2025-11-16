@@ -238,7 +238,7 @@ const shifts = [
     capacity: 4,
     note: '',
     locked: false,
-    staffIds: [6], // Lucie již přiřazena
+    staffIds: [6], // Lucie already assigned
     interests: [
       i(0, 'want'),
       i(2, 'want'),

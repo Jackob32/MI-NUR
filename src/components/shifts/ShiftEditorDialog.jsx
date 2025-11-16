@@ -36,7 +36,7 @@ const editorStyles = (theme) => ({
 const ShiftEditorDialog = ({
   classes,
   shift,
-  interestMode,
+  interestMode = false,
   onSave,
   onDelete,
   onDuplicate,
@@ -240,10 +240,6 @@ ShiftEditorDialog.propTypes = {
   onDuplicate: PropTypes.func.isRequired,
   onCopyNextWeek: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
-};
-
-ShiftEditorDialog.defaultProps = {
-  interestMode: false,
 };
 
 export default withStyles(editorStyles)(ShiftEditorDialog);

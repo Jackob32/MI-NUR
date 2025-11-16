@@ -40,6 +40,7 @@
  * @property {number[]} staffIds
  * @property {Interest[]} interests
  * @property {string | null} [color]
+ * @property {boolean} [allDay]
  */
 
 export {};

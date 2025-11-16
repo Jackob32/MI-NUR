@@ -21,9 +21,15 @@ const styles = {
   },
 };
 
-function StatCard({ classes, label, value, color, minWidth }) {
+function StatCard({
+  classes,
+  label,
+  value,
+  color = COLORS.blue,
+  minWidth = 110,
+}) {
   return (
-    <div className={classes.root} style={{ minWidth: minWidth || 110 }}>
+    <div className={classes.root} style={{ minWidth }}>
       <span className={classes.value} style={{ color }}>
         {value}
       </span>
@@ -38,11 +44,6 @@ StatCard.propTypes = {
   value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
   color: PropTypes.string,
   minWidth: PropTypes.number,
-};
-
-StatCard.defaultProps = {
-  color: COLORS.blue,
-  minWidth: 110,
 };
 
 export default withStyles(styles)(StatCard);

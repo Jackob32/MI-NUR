@@ -13,8 +13,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "format": "prettier --write src test eslint.config.js jsconfig.json",
-    "format:check": "prettier --check src test eslint.config.js jsconfig.json",
+    "format": "prettier --write src test eslint.config.js jsconfig.json vite.config.mjs",
+    "format:check": "prettier --check src test eslint.config.js jsconfig.json vite.config.mjs",
     "lint": "eslint src test eslint.config.js vite.config.mjs",
     "typecheck": "tsc -p jsconfig.json"
   },

@@ -4,6 +4,7 @@ import {
   doubleBooked,
   isoWeekRange,
   fillState,
+  isFull,
   overlaps,
   scheduledHours,
   workload,
@@ -116,6 +117,13 @@ test('fillState covers every capacity relation', () => {
 test('fillState counts only ids that still name a user', () => {
   assert.equal(fillState({ capacity: 2, staffIds: [0, 9] }, staff), 'partial');
   assert.equal(fillState({ capacity: 2, staffIds: [9] }, staff), 'empty');
+});
+
+test('isFull once the capacity is reached or exceeded', () => {
+  assert.equal(isFull(withCapacity(3, 2), staff), false);
+  assert.equal(isFull(withCapacity(3, 3), staff), true);
+  assert.equal(isFull(withCapacity(2, 3), staff), true);
+  assert.equal(isFull({ capacity: 2, staffIds: [0, 9] }, staff), false);
 });
 
 test('overlaps is exclusive at the edges', () => {

@@ -14,7 +14,13 @@ import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
 import { managerSettings } from '../../store/settings.js';
 import { exportShiftsToCSV } from '../../utils/csv';
-import { fillState, shiftByWeeks, staffOf } from '../../domain/shift';
+import {
+  fillState,
+  isoWeekRange,
+  monthRange,
+  shiftByWeeks,
+  staffOf,
+} from '../../domain/shift';
 import { autoAssign } from '../../domain/assign';
 import { plural } from '../../domain/czech';
 import { COLORS, STATUS } from '../../constants/colors';
@@ -47,22 +53,18 @@ const styles = {
 };
 
 const visibleRange = (date, view) => {
-  const unit = { day: 'day', week: 'isoWeek', month: 'month' }[view];
-  if (unit) {
-    return {
-      start: moment(date).startOf(unit).toDate(),
-      end: moment(date).endOf(unit).toDate(),
-    };
-  }
+  if (view === 'week') return isoWeekRange(date);
+  if (view === 'month') return monthRange(date);
   // Agenda lists 30 days from the current date
+  const days = view === 'day' ? 0 : 30;
   return {
-    start: moment(date).startOf('day').toDate(),
-    end: moment(date).add(30, 'days').endOf('day').toDate(),
+    from: moment(date).startOf('day').toDate(),
+    to: moment(date).add(days, 'days').endOf('day').toDate(),
   };
 };
 
 const isInRange = (shift, range) =>
-  new Date(shift.start) >= range.start && new Date(shift.start) <= range.end;
+  new Date(shift.start) >= range.from && new Date(shift.start) <= range.to;
 
 const ManagerActions = ({ classes, date, view }) => {
   const allShifts = useStore(shifts);
@@ -91,11 +93,8 @@ const ManagerActions = ({ classes, date, view }) => {
   const copyWeek = () => {
     // Always the week containing the current date: copying a whole month one
     // week forward would stack overlapping duplicates.
-    const start = moment(date).startOf('isoWeek').toDate();
-    const end = moment(date).endOf('isoWeek').toDate();
-    const toCopy = allShifts.filter(
-      (s) => new Date(s.start) >= start && new Date(s.start) <= end,
-    );
+    const week = isoWeekRange(date);
+    const toCopy = allShifts.filter((s) => isInRange(s, week));
     if (toCopy.length === 0) {
       notify.error('V tomto týdnu nejsou žádné směny ke zkopírování.');
       return;

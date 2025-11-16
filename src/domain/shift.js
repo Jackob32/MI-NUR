@@ -36,6 +36,14 @@ export const fillState = (shift, users) => {
 };
 
 /**
+ * @param {Pick<Shift, 'capacity' | 'staffIds'>} shift
+ * @param {User[]} users
+ */
+// over capacity counts too: there is no free place either way
+export const isFull = (shift, users) =>
+  staffOf(shift, users).length >= shift.capacity;
+
+/**
  * @param {Pick<Shift, 'start' | 'end'>} a
  * @param {Pick<Shift, 'start' | 'end'>} b
  */
@@ -67,6 +75,11 @@ export const isoWeekRange = (now = new Date()) => ({
   to: moment(now).endOf('isoWeek').toDate(),
 });
 
+export const monthRange = (now = new Date()) => ({
+  from: moment(now).startOf('month').toDate(),
+  to: moment(now).endOf('month').toDate(),
+});
+
 /**
  * @param {Shift[]} shifts
  * @param {{ from: Date, to: Date }} [range]
@@ -94,16 +107,14 @@ const roundToTenth = (n) => Math.round(n * 10) / 10;
  */
 export const workload = (userId, shifts, now = new Date()) => {
   const mine = shifts.filter((s) => s.staffIds.includes(userId));
-  const month = {
-    from: moment(now).startOf('month').toDate(),
-    to: moment(now).endOf('month').toDate(),
-  };
   return {
     totalShifts: mine.length,
     weekHours: roundToTenth(
       scheduledHours(mine, isoWeekRange(now))[userId] ?? 0,
     ),
-    monthHours: roundToTenth(scheduledHours(mine, month)[userId] ?? 0),
+    monthHours: roundToTenth(
+      scheduledHours(mine, monthRange(now))[userId] ?? 0,
+    ),
   };
 };
 

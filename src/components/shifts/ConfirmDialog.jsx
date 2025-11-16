@@ -12,7 +12,7 @@ const ConfirmDialog = ({
   title,
   children,
   confirmLabel,
-  destructive,
+  destructive = false,
   onConfirm,
   onCancel,
 }) => (
@@ -47,10 +47,6 @@ ConfirmDialog.propTypes = {
   destructive: PropTypes.bool,
   onConfirm: PropTypes.func.isRequired,
   onCancel: PropTypes.func.isRequired,
-};
-
-ConfirmDialog.defaultProps = {
-  destructive: false,
 };
 
 export default ConfirmDialog;

@@ -28,17 +28,17 @@ export function removeWithRestore(store, id) {
 }
 
 /**
- * @template T
+ * @template T, F
  * @param {unknown} stored
  * @param {(item: unknown) => T | null} reviveItem
- * @param {T[]} seed
- * @returns {T[]}
+ * @param {F} fallback
+ * @returns {T[] | F}
  */
-// An emptied list is a valid state; only a payload with nothing usable reseeds.
-export function reviveList(stored, reviveItem, seed) {
-  if (!Array.isArray(stored)) return seed;
+// An emptied list is valid; only a payload with nothing usable falls back.
+export function reviveList(stored, reviveItem, fallback) {
+  if (!Array.isArray(stored)) return fallback;
   const kept = /** @type {T[]} */ (stored.map(reviveItem).filter(Boolean));
-  return kept.length || !stored.length ? kept : seed;
+  return kept.length || !stored.length ? kept : fallback;
 }
 
 /** @param {any} e untrusted parsed storage, so any shape */

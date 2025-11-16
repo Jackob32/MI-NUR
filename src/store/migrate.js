@@ -1,5 +1,5 @@
 import { defaultStorage } from './createStore.js';
-import { hasNumericId } from './list.js';
+import { hasNumericId, reviveList } from './list.js';
 import { SHIFTS_KEY } from './shifts.js';
 import { USERS_KEY } from './users.js';
 
@@ -79,12 +79,15 @@ export function migrateV2toV3(v2Shifts, v2Users) {
   };
 }
 
+/** @param {any} item untrusted parsed storage, so any shape */
+const reviveItem = (item) => (hasNumericId(item) ? item : null);
+
 /**
  * @param {Storage} storage
  * @param {string} key
  */
-// Like reviveList: a corrupt payload, or a non-empty one with nothing usable,
-// counts as absent; each key on its own, so one bad key cannot lose the other.
+// A corrupt payload, or a non-empty one with nothing usable, counts as absent;
+// each key on its own, so one bad key cannot lose the other.
 const readList = (storage, key) => {
   let stored;
   try {
@@ -92,9 +95,7 @@ const readList = (storage, key) => {
   } catch {
     return null;
   }
-  if (!Array.isArray(stored)) return null;
-  const kept = stored.filter(hasNumericId);
-  return kept.length || !stored.length ? kept : null;
+  return reviveList(stored, reviveItem, null);
 };
 
 /**

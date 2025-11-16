@@ -171,7 +171,6 @@ class IntegrationReactSelect extends React.Component {
           components={components}
           value={this.props.value}
           onChange={this.props.onChange}
-          onSubmit={this.props.onSubmit}
           inputId={this.props.id}
           placeholder={this.props.label || 'Hledat…'}
           noOptionsMessage={() => 'Žádné výsledky'}
@@ -193,14 +192,12 @@ IntegrationReactSelect.propTypes = {
   ).isRequired,
   value: PropTypes.object,
   onChange: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func,
   id: PropTypes.string,
   label: PropTypes.string,
 };
 
 IntegrationReactSelect.defaultProps = {
   value: null,
-  onSubmit: undefined,
   id: undefined,
   label: undefined,
 };

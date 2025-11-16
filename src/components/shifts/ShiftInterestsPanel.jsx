@@ -4,7 +4,7 @@ import { withStyles } from '@material-ui/core/styles';
 import { useNotify } from '../notify/Notify';
 import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
-import { doubleBooked, interestsOf, staffOf } from '../../domain/shift';
+import { doubleBooked, interestsOf, isFull } from '../../domain/shift';
 import { autoAssign } from '../../domain/assign';
 import { levelById, isEligible, byPreference } from '../../domain/interest';
 import { COLORS } from '../../constants/colors';
@@ -126,7 +126,7 @@ const ShiftInterestsPanel = ({ classes, draft, setDraft }) => {
       notify.error('Tento zaměstnanec je již přiřazen.');
       return;
     }
-    if (staffOf(draft, allUsers).length >= draft.capacity) {
+    if (isFull(draft, allUsers)) {
       notify.error('Směna je plně obsazena.');
       return;
     }

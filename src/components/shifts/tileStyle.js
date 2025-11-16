@@ -1,4 +1,4 @@
-import { fillState, staffOf } from '../../domain/shift.js';
+import { fillState, isFull } from '../../domain/shift.js';
 import { levelById } from '../../domain/interest.js';
 import { COLORS, STATUS, mix } from '../../constants/colors.js';
 
@@ -28,6 +28,6 @@ export function shiftTileStyle(shift, role, users) {
       },
     };
   }
-  const booked = staffOf(shift, users).length >= shift.capacity;
+  const booked = isFull(shift, users);
   return solid(booked ? STATUS.booked : STATUS.open);
 }

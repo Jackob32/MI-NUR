@@ -14,7 +14,7 @@ import ManagerActions from './ManagerActions';
 import EmptyState from './EmptyState';
 import { useKeyDown } from './useKeyDown';
 
-const ManagerCalendar = ({ filter, employeeFilter }) => {
+const ManagerCalendar = ({ filter, employeeFilter = null }) => {
   const allShifts = useStore(shifts);
   const allUsers = useStore(users);
   const { interestMode } = useStore(managerSettings);
@@ -201,10 +201,6 @@ ManagerCalendar.propTypes = {
     full: PropTypes.bool.isRequired,
   }).isRequired,
   employeeFilter: PropTypes.number,
-};
-
-ManagerCalendar.defaultProps = {
-  employeeFilter: null,
 };
 
 export default ManagerCalendar;

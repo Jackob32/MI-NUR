@@ -7,7 +7,7 @@ import { useStore } from '../../store/react.jsx';
 import { shifts, users } from '../../store/app.js';
 import { managerSettings } from '../../store/settings.js';
 import { levelById } from '../../domain/interest';
-import { staffOf } from '../../domain/shift';
+import { isFull } from '../../domain/shift';
 import ShiftCalendar from './ShiftCalendar';
 import EmptyState from './EmptyState';
 import { useKeyDown } from './useKeyDown';
@@ -31,7 +31,6 @@ const EmployeeCalendar = ({ filter, currentUserId }) => {
   });
 
   const isMine = (shift) => shift.staffIds.includes(currentUserId);
-  const isFull = (shift) => staffOf(shift, allUsers).length >= shift.capacity;
 
   const toggleSignUp = (shift) => {
     if (shift.locked) {
@@ -45,7 +44,7 @@ const EmployeeCalendar = ({ filter, currentUserId }) => {
         staffIds: stored.staffIds.filter((id) => id !== currentUserId),
       });
       notify.success('Odhlásili jste se ze směny');
-    } else if (!isFull(stored)) {
+    } else if (!isFull(stored, allUsers)) {
       if (currentUserId === undefined) return;
       shifts.update({
         ...stored,
@@ -92,11 +91,16 @@ const EmployeeCalendar = ({ filter, currentUserId }) => {
   const now = new Date();
   const visible = [
     ...(filter.mine ? allShifts.filter(isMine) : []),
-    ...(filter.open ? allShifts.filter((s) => !isMine(s) && !isFull(s)) : []),
-    ...(filter.booked ? allShifts.filter((s) => !isMine(s) && isFull(s)) : []),
+    ...(filter.open
+      ? allShifts.filter((s) => !isMine(s) && !isFull(s, allUsers))
+      : []),
+    ...(filter.booked
+      ? allShifts.filter((s) => !isMine(s) && isFull(s, allUsers))
+      : []),
   ].filter(
     (s) =>
-      (filter.past || new Date(s.end) >= now) && !(onlyAvailable && isFull(s)),
+      (filter.past || new Date(s.end) >= now) &&
+      !(onlyAvailable && isFull(s, allUsers)),
   );
 
   // Event.jsx and shiftTileStyle read these display-only fields

@@ -11,7 +11,7 @@ import Typography from '@material-ui/core/Typography';
 import Lock from '@material-ui/icons/Lock';
 import { formatDuration } from '../../utils/date';
 import { INTEREST_LEVELS, levelById } from '../../domain/interest';
-import { staffOf } from '../../domain/shift';
+import { isFull, staffOf } from '../../domain/shift';
 import { useStore } from '../../store/react.jsx';
 import { users } from '../../store/app.js';
 import { COLORS, mix } from '../../constants/colors';
@@ -67,8 +67,8 @@ const ShiftDetailDialog = ({
   classes,
   shift,
   currentUserId,
-  showCapacity,
-  showAssignees,
+  showCapacity = true,
+  showAssignees = true,
   onInterest,
   onClose,
 }) => {
@@ -110,7 +110,7 @@ const ShiftDetailDialog = ({
               </Typography>
               <Typography variant='body2'>
                 {staff.length} / {shown.capacity}
-                {staff.length >= shown.capacity ? (
+                {isFull(shown, allUsers) ? (
                   <span className={`${classes.availability} ${classes.full}`}>
                     Plné
                   </span>
@@ -218,11 +218,6 @@ ShiftDetailDialog.propTypes = {
   showAssignees: PropTypes.bool,
   onInterest: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
-};
-
-ShiftDetailDialog.defaultProps = {
-  showCapacity: true,
-  showAssignees: true,
 };
 
 export default withStyles(styles)(ShiftDetailDialog);
