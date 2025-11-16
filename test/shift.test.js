@@ -13,6 +13,7 @@ import {
   parseCapacity,
   shiftByWeeks,
   staffOf,
+  validateShift,
   interestsOf,
 } from '../src/domain/shift.js';
 
@@ -77,6 +78,26 @@ test('parseCapacity accepts whole numbers >= 1 from form input strings', () => {
   assert.equal(parseCapacity('2.5'), null);
   assert.equal(parseCapacity(''), null);
   assert.equal(parseCapacity('abc'), null);
+});
+
+const edited = (changes) => ({ ...shiftOn(0, 24), capacity: 3, ...changes });
+
+test('validateShift stores the capacity typed into the form as a number', () => {
+  assert.deepEqual(validateShift(edited({ capacity: '4' })), {
+    shift: edited({ capacity: 4 }),
+  });
+});
+
+test('validateShift refuses a draft that must not be stored', () => {
+  const cleared = new Date('');
+  assert.ok('error' in validateShift(edited({ title: '' })));
+  assert.ok('error' in validateShift(edited({ capacity: '0' })));
+  assert.ok('error' in validateShift(edited({ start: cleared })));
+  assert.ok('error' in validateShift(edited({ end: cleared })));
+  assert.ok(
+    'error' in validateShift(edited({ end: new Date(2026, 10, 24, 6) })),
+    'a shift must end after it starts',
+  );
 });
 
 const staff = Array.from({ length: 3 }, (_, id) => ({ id }));

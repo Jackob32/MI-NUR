@@ -21,7 +21,7 @@ import ShiftStaffSection from './ShiftStaffSection';
 import ShiftInterestsPanel from './ShiftInterestsPanel';
 import { shifts, users } from '../../store/app.js';
 import { toDatetimeLocal } from '../../utils/date';
-import { doubleBooked, parseCapacity, staffOf } from '../../domain/shift';
+import { doubleBooked, staffOf, validateShift } from '../../domain/shift';
 import { COLORS } from '../../constants/colors';
 
 const editorStyles = (theme) => ({
@@ -59,26 +59,23 @@ const ShiftEditorDialog = ({
 
   const handleChange = (prop) => (event) => {
     let val = event.target.value;
-    if (val === 'false') val = false;
-    if (val === 'true') val = true;
     if (event.target.type === 'datetime-local') val = new Date(val);
     update({ [prop]: val });
   };
 
+  // Uložit and Na příští týden both store the draft, so both check it first.
+  const validated = () => {
+    const result = validateShift(draft);
+    if ('error' in result) {
+      notify.error(result.error);
+      return null;
+    }
+    return result.shift;
+  };
+
   const handleSave = () => {
-    const capacity = parseCapacity(draft.capacity);
-    if (!capacity) {
-      notify.error('Kapacita musí být celé číslo alespoň 1.');
-      return;
-    }
-    const saved = { ...draft, capacity };
-    const start = new Date(saved.start);
-    const end = new Date(saved.end);
-    // a cleared datetime field yields an Invalid Date, which compares as false
-    if (isNaN(start) || isNaN(end) || start >= end) {
-      notify.error('Začátek směny musí být před koncem.');
-      return;
-    }
+    const saved = validated();
+    if (!saved) return;
     const conflicts = doubleBooked(
       saved,
       staffOf(saved, users.get()),
@@ -91,6 +88,11 @@ const ShiftEditorDialog = ({
       notify.error(`Varování: ${names} má překrývající se směnu.`);
     }
     onSave(saved);
+  };
+
+  const handleCopyNextWeek = () => {
+    const copied = validated();
+    if (copied) onCopyNextWeek(copied);
   };
 
   return (
@@ -211,7 +213,7 @@ const ShiftEditorDialog = ({
           Odstranit
         </Button>
         <Button onClick={() => onDuplicate(draft)}>Duplikovat</Button>
-        <Button onClick={() => onCopyNextWeek(draft)}>
+        <Button onClick={handleCopyNextWeek}>
           <FileCopy className={classes.copyIcon} />
           Na příští týden
         </Button>

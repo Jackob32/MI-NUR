@@ -155,6 +155,23 @@ export function parseCapacity(value) {
 }
 
 /**
+ * @param {Omit<Shift, 'capacity'> & { capacity: unknown }} draft
+ * @returns {{ shift: Shift } | { error: string }}
+ */
+export function validateShift(draft) {
+  if (!draft.title) return { error: 'Vyplňte název směny.' };
+  const capacity = parseCapacity(draft.capacity);
+  if (!capacity) return { error: 'Kapacita musí být celé číslo alespoň 1.' };
+  const start = new Date(draft.start).getTime();
+  const end = new Date(draft.end).getTime();
+  // a cleared datetime field yields an Invalid Date, which compares as false
+  if (isNaN(start) || isNaN(end) || start >= end) {
+    return { error: 'Začátek směny musí být před koncem.' };
+  }
+  return { shift: { ...draft, capacity } };
+}
+
+/**
  * @template {Pick<Shift, 'start' | 'end'>} T
  * @param {T} shift
  * @param {number} weeks
