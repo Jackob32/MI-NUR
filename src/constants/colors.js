@@ -65,7 +65,7 @@ export const COLORS = {
   backdropGlowDeep: '#4338CA',
 };
 
-/* Shift fill state — the same colours in tiles, filters and stats. */
+/* Shift fill state, same colours in tiles, filters and stats */
 export const STATUS = {
   empty: COLORS.red,
   partial: COLORS.amber,

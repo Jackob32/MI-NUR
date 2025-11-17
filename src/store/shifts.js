@@ -29,7 +29,7 @@ export function createShiftsStore({ storage, seed }) {
     key: SHIFTS_KEY,
     initial: seed,
     storage,
-    // createStore's default revive trusts array payloads, so "null" or "5" must be rejected here
+    // stored "null" or "5" would get past createStore's default revive
     load: (stored) => reviveList(stored, revive, seed),
   });
 

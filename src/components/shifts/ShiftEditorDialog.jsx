@@ -63,7 +63,6 @@ const ShiftEditorDialog = ({
     update({ [prop]: val });
   };
 
-  // Uložit and Na příští týden both store the draft, so both check it first.
   const validated = () => {
     const result = validateShift(draft);
     if ('error' in result) {

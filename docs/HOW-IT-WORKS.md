@@ -4,10 +4,10 @@ This page describes the behaviour the demo implements: what a shift is, what a m
 
 ## Roles and demo users
 
-| Role     | Who                                                        | Lands on    |
-| -------- | ---------------------------------------------------------- | ----------- |
+| Role     | Who                                                              | Lands on     |
+| -------- | ---------------------------------------------------------------- | ------------ |
 | Manager  | Jan Král (`jan.kral@gmail.com`) and any user with role _Vedoucí_ | `#/manager`  |
-| Employee | every user in **Správa uživatelů** with role _Zaměstnanec_ | `#/employee` |
+| Employee | every user in **Správa uživatelů** with role _Zaměstnanec_       | `#/employee` |
 
 Sign in from the login screen:
 
@@ -25,9 +25,12 @@ Its fill state drives the manager's colours and filters:
 
 | State      | Condition                             | Colour |
 | ---------- | ------------------------------------- | ------ |
-| Neobsazená | nobody assigned, or more than capacity | red    |
+| Neobsazená | nobody assigned                       | red    |
 | Částečně   | 1 … capacity − 1 assigned             | amber  |
 | Plně       | exactly capacity assigned             | green  |
+| Plně       | more than capacity assigned           | red    |
+
+An overbooked shift is filtered and counted under _Plně_, since its capacity is reached, but its tile is red like an empty one because it needs fixing.
 
 ## Shift management (manager)
 
@@ -81,7 +84,7 @@ The manager then fills shifts from those interests:
 
 - **Per shift**, in the editor's _Vyjádřené zájmy_ panel:
   - _Přiřadit_ next to a person adds them (refused if the shift is full or they have an overlapping shift)
-  - _Přiřadit dle zájmu_ fills free places by priority
+  - _Přiřadit dle zájmu_ fills free places by priority and stores the result at once, without waiting for **Uložit**
   - _Rovnoměrně_ does the same, but within a priority level prefers whoever has the fewest scheduled hours
 - **All shifts at once**, from the toolbar:
   - **Auto-přiřadit (MRV)**, recommended: repeatedly picks the shift with the least slack (`eligible people − free places`) and fills it first, preferring higher priority and then fewer scheduled hours. Hard-to-fill shifts get their people before easy shifts use them up.
@@ -94,7 +97,7 @@ Every auto-assign path:
 - never exceeds capacity
 - never assigns _Raději ne_ or _Nemohu_
 - skips anyone who would be double-booked
-- leaves locked shifts alone (bulk modes)
+- leaves locked shifts alone
 
 In the employee view, a shift you expressed interest in is a **light** tile with a coloured left edge in the colour of your level. Only a **solid** green tile with ✓ means you are actually assigned, so "Chci" is never mistaken for a confirmed shift. On the manager's tiles, the chips (★ ↑ ◎ ↓ ✗) count interests, and an amber dot means someone who wants or can take the shift isn't assigned yet.
 
@@ -119,10 +122,19 @@ Everything is stored per browser in `localStorage`:
 | `shifts_settings_v1_*` | manager and notification settings       |
 | `shifts_session_v1`    | signed-in email                         |
 
-Shifts name people only by user id, so renaming a user or changing their email shows on every shift. Data saved by an older version under `shifts_events_v2` / `shifts_users_v2` (shifts held copies of the people) is converted once on the first load; anyone it cannot match to a user by email or id is dropped. The v2 keys are left untouched.
+Shifts name people only by user id, so renaming a user or changing their email shows on every shift. Data saved by an older version under `shifts_events_v2` / `shifts_users_v2` (shifts held copies of the people) is converted once on the first load; anyone it cannot match to a user by email, or by id with the same first and last name, is dropped. The v2 keys are left untouched.
 
 Until the first change, the demo shows seed data placed relative to today. To start over, clear the site data in the browser (DevTools → Application → Clear storage).
 
 ## Tests
 
-`pnpm test` runs the unit tests (`node:test`, no extra dependencies) for the pure shift-list operations in `src/utils/events.js`: moving a shift by id, choosing the next free id, and parsing capacity.
+`pnpm test` runs the unit tests (`node:test`, no extra dependencies) from `test/`:
+
+- `shift.test.js`: fill state, overlaps and double-booking, scheduled hours, ISO week ranges, DST-safe week copies, capacity parsing and shift validation, id allocation
+- `assign.test.js`: the MRV, Greedy and Rovnoměrně auto-assign rules (priority, capacity, overlaps, locked shifts)
+- `interest.test.js`: the five levels, eligibility and priority order
+- `store.test.js`: persistence, dropping corrupt entries, undo, and the v2 → v3 migration
+- `tileStyle.test.js`: tile colours in the manager and employee views
+- `colors.test.js`, `czech.test.js`: colour mixing and Czech plural forms
+
+CI also runs `pnpm format:check`, `pnpm lint` and `pnpm typecheck` before the tests and the build.

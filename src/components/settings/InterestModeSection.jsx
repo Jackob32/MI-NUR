@@ -115,7 +115,6 @@ const InterestModeSection = ({ classes, interestMode, toggleHandler }) => (
 InterestModeSection.propTypes = {
   classes: PropTypes.object.isRequired,
   interestMode: PropTypes.bool,
-  // (key) => change handler that stores the switch state under `key`
   toggleHandler: PropTypes.func.isRequired,
 };
 

@@ -15,7 +15,7 @@ export function createUsersStore({ storage, seed }) {
     key: USERS_KEY,
     initial: seed,
     storage,
-    // createStore's default revive trusts array payloads, so "null" or "5" must be rejected here
+    // same check as in shifts.js
     load: (stored) =>
       reviveList(
         stored,

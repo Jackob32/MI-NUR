@@ -40,7 +40,7 @@ const styles = {
     letterSpacing: '0.02em',
     padding: '0 5px',
   },
-  /* Amber dot — someone has positive interest but isn't assigned yet */
+  /* amber dot: someone wants it but isn't on it yet */
   wantDot: {
     width: 8,
     height: 8,
@@ -179,7 +179,7 @@ function Event({ classes, event }) {
             title='Někdo chce / může vzít tuto směnu'
           />
         )}
-        {/* Only the exception is marked; an open-lock icon on every tile was noise */}
+        {/* only locked shifts get an icon */}
         {event.locked && (
           <Lock className={classes.lockIcon} titleAccess='Uzamčeno' />
         )}

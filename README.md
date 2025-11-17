@@ -1,48 +1,44 @@
-# MI-NUR — Shift Scheduler UX Demo
+# MI-NUR: shift scheduler
 
-**Live demo:** https://jackob32.github.io/MI-NUR/
+Live demo: https://jackob32.github.io/MI-NUR/
 
 ![Manager view: weekly shift calendar with fill-state colours, stats and bulk actions](docs/manager.png)
 
-> ⚠️ **This is a frontend-only demo.** There is no backend, server or database. All data lives in your browser's `localStorage`. Clear site data to reset it. Login is simulated with demo email addresses (see [Demo credentials](#demo-credentials)). The app was built to explore and validate UX concepts, not for production use.
+Frontend only: there's no backend, everything lives in your browser's `localStorage` (clear site data to reset). Login is faked with demo emails, see [Demo credentials](#demo-credentials). It's a UX prototype, not something to run a business on.
 
----
+## About
 
-## Overview
+I built this in 2018 for a UI design course at ČVUT FIT and later came back to it: newer tooling, a consistent look, a pile of bug fixes, same design. The UI is in Czech.
 
-The project was originally created in **2018** as part of a university UX study and has since been refreshed with modern tooling, a unified visual system and bug fixes, while preserving the original design intent. The UI is in Czech.
+There are two sides to it:
 
-It models a real-world shift scheduling system:
-
-- **Managers** create, edit, duplicate, lock and delete shifts on a drag-and-drop calendar, and auto-assign staff
-- **Employees** browse shifts and sign up or withdraw, or express interest on a 5-level scale
-
----
+- **Managers** plan shifts on a drag-and-drop calendar (create, edit, duplicate, lock, delete) and can auto-assign staff
+- **Employees** sign up for shifts or withdraw, or, in interest mode, say how much they want each one on a 5-level scale
 
 ## Features
 
-> 📖 **[How it works](docs/HOW-IT-WORKS.md)**: shift management, the three ways employees get assigned, what is and isn't enforced.
+More detail in [How it works](docs/HOW-IT-WORKS.md): shift management, the three ways people get onto a shift, and what isn't enforced.
 
 ### Manager view
 
-- 📅 Drag-and-drop calendar: day / week / month / agenda; Czech locale, weeks start on Monday
-- ➕ Create shifts by clicking a time slot (or press <kbd>N</kbd>), optionally repeating weekly
-- ✏️ Edit title, time, capacity, note, colour and lock state
-- 🔁 Duplicate a shift, copy it to next week, or copy the whole current week
-- 🔒 Lock or unlock every shift in the visible range (warns about understaffed shifts)
-- 👥 Add and remove employees per shift, with double-booking warnings and undo
-- 🤖 **Auto-assign** from expressed interest: MRV, Greedy or Even distribution
-- 🔍 Filter by fill state and by employee
-- 📤 Export shifts to CSV
-- 👤 User management: create, edit and delete employees; weekly contracted vs. scheduled hours
-- ⚙️ Settings: interest mode and what employees can see
+- Drag-and-drop calendar: day / week / month / agenda; Czech locale, weeks start on Monday
+- Create shifts by clicking a time slot (or press <kbd>N</kbd>), optionally repeating weekly
+- Edit title, time, capacity, note, colour and lock state
+- Duplicate a shift, copy it to next week, or copy the whole current week
+- Lock or unlock every shift in the visible range (warns about understaffed shifts)
+- Add and remove employees per shift, with double-booking warnings and undo
+- **Auto-assign** from expressed interest: MRV, Greedy or Even distribution
+- Filter by fill state and by employee
+- Export shifts to CSV
+- User management: create, edit and delete employees; weekly contracted vs. scheduled hours
+- Settings: interest mode and what employees can see
 
 ### Employee view
 
-- 📅 Calendar of own, open and fully booked shifts, plus live workload stats
-- ✅ Sign up for or withdraw from a shift with one click
-- 🗂️ **5-level interest system** when the manager enables interest mode
-- ⚙️ Notification preferences and profile
+- Calendar of own, open and fully booked shifts, plus live workload stats
+- Sign up for or withdraw from a shift with one click
+- **5-level interest system** when the manager enables interest mode
+- Notification preferences and profile
 
 ### 5-level interest system
 
@@ -82,8 +78,6 @@ Greedy and Even are also available per shift, from the interests panel in the sh
 
 Assigned shifts are always solid green with ✓. In interest mode, a shift you only expressed interest in is a light tile with a coloured edge in your level's colour. Custom shift colours apply only in the manager view.
 
----
-
 ## Tech stack
 
 | Technology                                                            | Version | Purpose                    |
@@ -98,8 +92,6 @@ Assigned shifts are always solid green with ✓. In interest mode, a shift you o
 
 The UI libraries are deliberately kept at their 2018-era major versions to preserve the original prototype. React 17 prints a few deprecation warnings from react-router 4 and react-big-calendar in the dev console. `pnpm audit` reports no known vulnerabilities.
 
----
-
 ## Getting started
 
 Requires **Node.js ≥ 20.19** and **pnpm** (the version is pinned in `package.json` via `packageManager`; `corepack enable` picks it up).
@@ -112,16 +104,18 @@ pnpm dev        # http://localhost:5173/MI-NUR/
 ```
 
 ```bash
-pnpm test       # unit tests (node:test)
-pnpm build      # production build to dist/
-pnpm preview    # serve dist/ locally
+pnpm test           # unit tests (node:test)
+pnpm lint           # ESLint
+pnpm typecheck      # tsc over the JSDoc types in src/domain and src/store
+pnpm format         # Prettier, rewrites files
+pnpm format:check   # Prettier, check only
+pnpm build          # production build to dist/
+pnpm preview        # serve dist/ locally
 ```
 
 ### Deployment
 
-Every push to `master` runs `.github/workflows/deploy.yml`: `pnpm install --frozen-lockfile`, `pnpm build`, then publishes `dist/` to GitHub Pages. One-time setup: **Settings → Pages → Source: GitHub Actions**.
-
----
+Every push to `master` runs `.github/workflows/deploy.yml`: `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, then publishes `dist/` to GitHub Pages. One-time setup: **Settings → Pages → Source: GitHub Actions**.
 
 ## Demo credentials
 
@@ -134,35 +128,36 @@ No password is checked. On the login screen:
 
 In the employee view, the ⇄ button in the header switches between employees without logging out. All users share the same browser storage, so a sign-up made as Lucie is immediately visible to the manager.
 
----
-
 ## Project structure
 
 ```
 src/
-├── constants/            # Design tokens (colors.js) and calendar/interest constants
-├── utils/                # Pure helpers: dates, CSV export, workload maths, shift-list ops
+├── domain/               # Pure logic: fill state, overlaps, hours, validation, interest levels, auto-assign
+├── store/                # localStorage-backed stores (shifts, users, settings), v2 migration, React hooks
+├── constants/            # Design tokens and fill-state colours (colors.js), shift colour palette (calendar.js)
+├── utils/                # Date formatting, CSV export
 ├── components/
 │   ├── autocomplete/     # Searchable employee picker (react-select)
-│   ├── calendar/         # Calendar wrapper, toolbar, event tile, all shift dialogs
+│   ├── calendar/         # Manager and employee calendars over a shared ShiftCalendar, toolbar, shift tile, bulk actions
 │   ├── common/           # StatCard
 │   ├── navigation/       # Top app bar with route-aware tabs
+│   ├── notify/           # Snackbar messages, including undo
 │   ├── settings/         # Manager and employee settings page
+│   ├── shifts/           # Shift dialogs (create, edit, detail, confirm), staff and interest panels, tile colours
 │   └── usertable/        # Paginated employee table with hours bar
 ├── views/
 │   ├── manager/          # Manager shell, calendar home, user management
 │   └── employee/         # Employee shell, calendar home, notification settings
+├── routes/               # Manager and employee routes
 ├── pages/login.jsx       # Login page
-├── data.jsx              # Demo data: 10 users and shifts placed relative to today
-├── storage.js            # localStorage helpers (events, users, settings)
+├── seed.js               # Demo data: 10 users and shifts placed relative to today
+├── data.jsx              # Navigation tabs per role, demo sign-in lookup
 ├── session.js            # Signed-in demo user
 ├── locale.js             # Czech moment locale
 ├── styles.jsx            # Shared JSS styles
 └── theme.jsx             # Material-UI theme built from constants/colors.js
 test/                     # node:test unit tests
 ```
-
----
 
 ## Course context
 
@@ -172,12 +167,8 @@ This project was developed for the **MI-NUR** course (_Návrh uživatelského ro
 2. **UX prototyping**: designing and iterating interaction flows for the manager and employee roles
 3. **Functional demo**: a React prototype close enough to a real product to validate with test users
 
----
-
 ## License
 
 MIT
-
----
 
 _Originally created 2018 · Refreshed 2024–2026_
