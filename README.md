@@ -4,7 +4,7 @@ Live demo: https://jackob32.github.io/MI-NUR/
 
 ![Manager view: weekly shift calendar with fill-state colours, stats and bulk actions](docs/manager.png)
 
-Frontend only: there's no backend, everything lives in your browser's `localStorage` (clear site data to reset). Login is faked with demo emails, see [Demo credentials](#demo-credentials). It's a UX prototype, not something to run a business on.
+It's a complete frontend: every screen and feature works, and the state persists in your browser's `localStorage` (clear site data to reset). There's no backend yet and login is faked with demo emails, see [Demo credentials](#demo-credentials). The code is MIT-licensed, so feel free to take it further; [Hooking up a backend](#hooking-up-a-backend) says where to start.
 
 ## About
 
@@ -14,6 +14,16 @@ There are two sides to it:
 
 - **Managers** plan shifts on a drag-and-drop calendar (create, edit, duplicate, lock, delete) and can auto-assign staff
 - **Employees** sign up for shifts or withdraw, or, in interest mode, say how much they want each one on a 5-level scale
+
+## What's different about it
+
+Most shift-planning demos stop at a calendar where people click to sign up. This one goes further:
+
+- **People say how much they want a shift, not just yes or no.** Five levels from _Chci tuto směnu_ to _Nemohu_, and the manager sees the counts on every tile.
+- **Auto-assign handles the hard shifts first.** MRV fills the shift with the fewest willing people before the easy ones use them up, then evens out hours. Greedy and an even split are there too.
+- **Mistakes are cheap.** Deleting a shift or a person, or taking someone off a shift, can be undone from the snackbar, and double-booking gets a warning before you save.
+- **A wish never looks like a confirmed shift.** Solid tiles are facts; a light tile with a coloured edge is only your interest.
+- **The rules live in plain, tested code.** Shifts, interest levels and auto-assign are pure functions in `src/domain/`, typed with JSDoc and covered by unit tests, with no React in sight.
 
 ## Features
 
@@ -80,15 +90,15 @@ Assigned shifts are always solid green with ✓. In interest mode, a shift you o
 
 ## Tech stack
 
-| Technology                                                            | Version | Purpose                    |
-| --------------------------------------------------------------------- | ------- | -------------------------- |
-| [React](https://reactjs.org/)                                         | 17      | UI framework               |
-| [Material-UI](https://v3.material-ui.com/)                            | v3      | Component library, theming |
-| [React Big Calendar](https://jquense.github.io/react-big-calendar/)   | 0.20    | Interactive calendar       |
-| [React Router](https://v5.reactrouter.com/)                           | v4      | Hash-based routing         |
-| [Moment.js](https://momentjs.com/)                                    | 2.31    | Dates, Czech locale        |
-| [react-select](https://react-select.com/)                             | v2      | Employee pickers           |
-| [Vite](https://vitejs.dev/)                                           | 7       | Build tool and dev server  |
+| Technology                                                          | Version | Purpose                    |
+| ------------------------------------------------------------------- | ------- | -------------------------- |
+| [React](https://reactjs.org/)                                       | 17      | UI framework               |
+| [Material-UI](https://v3.material-ui.com/)                          | v3      | Component library, theming |
+| [React Big Calendar](https://jquense.github.io/react-big-calendar/) | 0.20    | Interactive calendar       |
+| [React Router](https://v5.reactrouter.com/)                         | v4      | Hash-based routing         |
+| [Moment.js](https://momentjs.com/)                                  | 2.31    | Dates, Czech locale        |
+| [react-select](https://react-select.com/)                           | v2      | Employee pickers           |
+| [Vite](https://vitejs.dev/)                                         | 7       | Build tool and dev server  |
 
 The UI libraries are deliberately kept at their 2018-era major versions to preserve the original prototype. React 17 prints a few deprecation warnings from react-router 4 and react-big-calendar in the dev console. `pnpm audit` reports no known vulnerabilities.
 
@@ -159,6 +169,16 @@ src/
 test/                     # node:test unit tests
 ```
 
+## Hooking up a backend
+
+There's no server on purpose, but adding one doesn't mean a rewrite:
+
+- Shifts, users and settings are saved only through the stores in `src/store/`, and every store reads and writes through one `createStore`. Components just subscribe to the stores, so replacing `localStorage` with API calls stays in that folder (you'd make the writes async). The only other thing in storage is the fake sign-in in `src/session.js`, which real auth replaces anyway.
+- The scheduling rules in `src/domain/` don't touch the browser or React, so the same functions can run on a Node server to check what clients send.
+- Shifts point to people by id only, which maps straight onto two tables.
+
+What you'd still need to build: real authentication, the API itself, server-side checks for the rules the UI only warns about (see [what isn't enforced](docs/HOW-IT-WORKS.md#what-is-not-enforced)), and syncing between users, since today everyone shares one browser's storage.
+
 ## Course context
 
 This project was developed for the **MI-NUR** course (_Návrh uživatelského rozhraní_, User Interface Design) at [ČVUT FIT](https://fit.cvut.cz/). The course deliverables were:
@@ -169,6 +189,6 @@ This project was developed for the **MI-NUR** course (_Návrh uživatelského ro
 
 ## License
 
-MIT
+[MIT](LICENSE)
 
 _Originally created 2018 · Refreshed 2024–2026_
