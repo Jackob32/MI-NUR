@@ -31,14 +31,28 @@ export function autoAssign(shifts, users, { strategy, only }) {
    */
   const isOn = (shift, userId) => staff.get(shift.id).includes(userId);
 
+  // MRV re-checks every pending shift after each fill, so the clash check
+  // scans only that person's shifts instead of the whole schedule
+  /** @type {Map<number, Shift[]>} */
+  const shiftsOf = new Map();
+  /**
+   * @param {number} userId
+   * @param {Shift} shift
+   */
+  const book = (userId, shift) => {
+    const list = shiftsOf.get(userId);
+    if (list) list.push(shift);
+    else shiftsOf.set(userId, [shift]);
+  };
+  shifts.forEach((s) => s.staffIds.forEach((id) => book(id, s)));
+
   /**
    * @param {Shift} shift
    * @param {number} userId
    */
   const busyElsewhere = (shift, userId) =>
-    shifts.some(
-      (other) =>
-        other.id !== shift.id && overlaps(other, shift) && isOn(other, userId),
+    (shiftsOf.get(userId) || []).some(
+      (other) => other.id !== shift.id && overlaps(other, shift),
     );
 
   /** @param {Shift} shift */
@@ -70,6 +84,7 @@ export function autoAssign(shifts, users, { strategy, only }) {
     const picks = eligibleFor(shift).sort(rank).slice(0, freePlaces(shift));
     picks.forEach(({ userId }) => {
       staff.get(shift.id).push(userId);
+      book(userId, shift);
       if (hours) hours[userId] = (hours[userId] || 0) + durationHours(shift);
       assigned++;
     });
