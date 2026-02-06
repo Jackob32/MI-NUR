@@ -5,6 +5,12 @@ function at(daysFromToday, hour, min = 0) {
   return d;
 }
 
+// Weekend shifts land on a Saturday whatever day the demo opens. On a Saturday
+// the past one goes back two weeks: a week back clashes with shift 1's staff.
+const weekday = new Date().getDay();
+const lastSaturday = weekday === 6 ? -14 : -1 - weekday;
+const nextSaturday = 13 - weekday;
+
 const users = [
   {
     id: 0,
@@ -159,8 +165,8 @@ const shifts = [
   {
     id: 5,
     title: 'Víkendová směna',
-    start: at(-1, 8),
-    end: at(-1, 16),
+    start: at(lastSaturday, 8),
+    end: at(lastSaturday, 16),
     capacity: 3,
     note: 'Víkendový provoz',
     locked: false,
@@ -340,8 +346,8 @@ const shifts = [
   {
     id: 16,
     title: 'Víkendová směna',
-    start: at(12, 8),
-    end: at(12, 16),
+    start: at(nextSaturday, 8),
+    end: at(nextSaturday, 16),
     capacity: 3,
     note: 'Víkendový příplatek 25 %',
     locked: false,
