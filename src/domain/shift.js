@@ -172,7 +172,8 @@ export function parseCapacity(value) {
  * @returns {{ shift: Shift } | { error: string }}
  */
 export function validateShift(draft) {
-  if (!draft.title) return { error: 'Vyplňte název směny.' };
+  const title = draft.title.trim();
+  if (!title) return { error: 'Vyplňte název směny.' };
   const capacity = parseCapacity(draft.capacity);
   if (!capacity) return { error: 'Kapacita musí být celé číslo alespoň 1.' };
   const start = new Date(draft.start).getTime();
@@ -181,7 +182,7 @@ export function validateShift(draft) {
   if (isNaN(start) || isNaN(end) || start >= end) {
     return { error: 'Začátek směny musí být před koncem.' };
   }
-  return { shift: { ...draft, capacity } };
+  return { shift: { ...draft, title, capacity } };
 }
 
 /**

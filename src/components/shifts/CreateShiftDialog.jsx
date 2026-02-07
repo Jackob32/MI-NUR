@@ -35,11 +35,14 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
   const [capacity, setCapacity] = useState('');
   const [color, setColor] = useState(null);
   const [repeat, setRepeat] = useState(false);
-  const [repeatWeeks, setRepeatWeeks] = useState(1);
+  // raw text, clamped on use: clamping per keystroke made the field untypeable
+  const [repeatWeeks, setRepeatWeeks] = useState('1');
+  const weeks = repeat ? clampWeeks(repeatWeeks) : 1;
+  const trimmedTitle = title.trim();
 
   // The form clears as soon as the dialog closes, however it was closed (the
-  // calendar's Escape handler only clears `slot`). The colour is kept on
-  // cancel and cleared only after a create.
+  // parent only clears `slot`). The colour is kept on cancel and cleared only
+  // after a create.
   const [prevSlot, setPrevSlot] = useState(slot);
   if (slot !== prevSlot) {
     setPrevSlot(slot);
@@ -47,13 +50,13 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
       setTitle('');
       setCapacity('');
       setRepeat(false);
-      setRepeatWeeks(1);
+      setRepeatWeeks('1');
     }
   }
 
   const handleCreate = () => {
     const parsed = parseCapacity(capacity);
-    if (!title || !parsed) return;
+    if (!trimmedTitle || !parsed) return;
     if (new Date(slot.start) >= new Date(slot.end)) {
       notify.error('Začátek směny musí být před koncem.');
       return;
@@ -61,7 +64,7 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
     const draft = {
       start: slot.start,
       end: slot.end,
-      title,
+      title: trimmedTitle,
       capacity: parsed,
       note: '',
       locked: false,
@@ -70,7 +73,7 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
       color: color || null,
     };
     setColor(null);
-    onCreate(draft, repeat ? clampWeeks(repeatWeeks) : 1);
+    onCreate(draft, weeks);
   };
 
   return (
@@ -123,7 +126,8 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
               label='Počet týdnů'
               type='number'
               value={repeatWeeks}
-              onChange={(e) => setRepeatWeeks(clampWeeks(e.target.value))}
+              onChange={(e) => setRepeatWeeks(e.target.value)}
+              onBlur={() => setRepeatWeeks(String(weeks))}
               inputProps={{ min: 1, max: 12 }}
               className={classes.weeks}
               margin='none'
@@ -144,11 +148,9 @@ const CreateShiftDialog = ({ classes, slot, onCreate, onClose }) => {
           onClick={handleCreate}
           color='primary'
           variant='contained'
-          disabled={!title || !parseCapacity(capacity)}
+          disabled={!trimmedTitle || !parseCapacity(capacity)}
         >
-          {repeat && repeatWeeks > 1
-            ? `Vytvořit (${repeatWeeks}×)`
-            : 'Vytvořit'}
+          {weeks > 1 ? `Vytvořit (${weeks}×)` : 'Vytvořit'}
         </Button>
       </DialogActions>
     </Dialog>

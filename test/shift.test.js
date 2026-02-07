@@ -101,6 +101,14 @@ test('validateShift refuses a draft that must not be stored', () => {
   );
 });
 
+test('validateShift refuses a blank title and trims the one it stores', () => {
+  assert.ok('error' in validateShift(edited({ title: '   ' })));
+  assert.equal(
+    validateShift(edited({ title: '  Noční  ' })).shift.title,
+    'Noční',
+  );
+});
+
 const staff = Array.from({ length: 3 }, (_, id) => ({ id }));
 const withCapacity = (capacity, n) => ({
   capacity,
