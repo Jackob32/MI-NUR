@@ -27,14 +27,17 @@ const ManagerCalendar = ({ filter, employeeFilter = null }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isConfirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
+  // Escape is left to the dialogs: MUI's Modal closes the top one and stops
+  // the event. Focus stays trapped in an open dialog, so `n` typed there
+  // (the lock warning in ManagerActions included) must not stack a new one.
   useKeyDown((e) => {
-    // the delete confirm opens over the editor, so it closes first; the lock
-    // warning (ManagerActions) can't stack over either, its backdrop blocks tiles
-    if (e.key === 'Escape') {
-      if (isConfirmDeleteOpen) setConfirmDeleteOpen(false);
-      else if (editingShift) closeEditor();
-      else if (pendingSlot) setPendingSlot(null);
-    } else if (e.key === 'n' && !editingShift && !pendingSlot) {
+    if (
+      e.key === 'n' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.target.closest('[role="dialog"]')
+    ) {
       e.preventDefault();
       const start = new Date();
       start.setMinutes(0, 0, 0);
@@ -68,19 +71,21 @@ const ManagerCalendar = ({ filter, employeeFilter = null }) => {
     closeEditor();
   };
 
-  // Duplicates the stored shift, so unsaved editor changes are not copied.
+  // Both copy the stored shift: the editor closes without saving, so copying
+  // its unsaved draft would leave the original and the copy out of step.
+  const storedShift = ({ id }) => allShifts.find((s) => s.id === id);
+
   const duplicate = (draft) => {
-    const stored = allShifts.find((s) => s.id === draft.id);
-    const copy = { ...stored, staffIds: [], interests: [] };
+    const copy = { ...storedShift(draft), staffIds: [], interests: [] };
     shifts.add([copy]);
     closeEditor();
     notify.success(`Směna ${copy.title} byla zduplikována`);
   };
 
-  const copyToNextWeek = (shift) => {
+  const copyToNextWeek = (draft) => {
     shifts.add([
       {
-        ...shiftByWeeks(shift, 1),
+        ...shiftByWeeks(storedShift(draft), 1),
         staffIds: [],
         interests: [],
         locked: false,
@@ -105,14 +110,21 @@ const ManagerCalendar = ({ filter, employeeFilter = null }) => {
   };
 
   // `event` is the calendar's display copy: update the stored shift by id
-  const dropShift = ({ event, start, end, isAllDay: droppedOnAllDaySlot }) => {
-    const allDay =
-      event.allDay && !droppedOnAllDaySlot
-        ? false
-        : !event.allDay && droppedOnAllDaySlot
-          ? true
-          : event.allDay;
-    shifts.move(event.id, { start, end, allDay });
+  const dropShift = ({ event, start, end, isAllDay }) =>
+    shifts.move(event.id, { start, end, allDay: Boolean(isAllDay) });
+
+  // A day clicked in month view arrives as midnight to midnight; the create
+  // dialog has no time fields, so offer a day shift the editor can adjust.
+  const selectSlot = ({ start, end }) => {
+    if (start < end) {
+      setPendingSlot({ start, end });
+      return;
+    }
+    const dayStart = new Date(start);
+    dayStart.setHours(8, 0, 0, 0);
+    const dayEnd = new Date(start);
+    dayEnd.setHours(16, 0, 0, 0);
+    setPendingSlot({ start: dayStart, end: dayEnd });
   };
 
   const resizeShift = ({ event, start, end }) =>
@@ -155,7 +167,7 @@ const ManagerCalendar = ({ filter, employeeFilter = null }) => {
         role='manager'
         shifts={visible}
         onSelectEvent={openEditor}
-        onSelectSlot={({ start, end }) => setPendingSlot({ start, end })}
+        onSelectSlot={selectSlot}
         onEventDrop={dropShift}
         onEventResize={resizeShift}
         onNavigate={setDate}

@@ -24,7 +24,6 @@ import {
 import { autoAssign } from '../../domain/assign';
 import { plural } from '../../domain/czech';
 import { COLORS, STATUS } from '../../constants/colors';
-import { useKeyDown } from './useKeyDown';
 
 const SHIFT_FORMS = { one: 'směna', few: 'směny', other: 'směn' };
 const UNDERSTAFFED_FORMS = {
@@ -73,10 +72,6 @@ const ManagerActions = ({ classes, date, view }) => {
   const notify = useNotify();
   const [understaffedToLock, setUnderstaffedToLock] = useState(0);
   const [isLockWarningOpen, setLockWarningOpen] = useState(false);
-
-  useKeyDown((e) => {
-    if (e.key === 'Escape' && isLockWarningOpen) setLockWarningOpen(false);
-  });
 
   const autoAssignAll = (strategy, doneLabel) => {
     const run = autoAssign(allShifts, allUsers, { strategy });

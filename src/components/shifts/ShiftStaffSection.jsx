@@ -40,15 +40,18 @@ const ShiftStaffSection = ({ classes, draft, setDraft }) => {
   };
 
   const remove = (userId) => {
-    const { id: shiftId, staffIds: before } = draft;
+    const shiftId = draft.id;
     setDraft((prev) => ({
       ...prev,
-      staffIds: before.filter((id) => id !== userId),
+      staffIds: prev.staffIds.filter((id) => id !== userId),
     }));
-    // The undo can fire after the editor was reopened on another shift.
+    // Re-adds just this person, keeping anyone added since. The undo can fire
+    // after the editor was reopened on another shift.
     notify.undo('Zaměstnanec odebrán ze směny', () =>
       setDraft((prev) =>
-        prev.id === shiftId ? { ...prev, staffIds: before } : prev,
+        prev.id === shiftId && !prev.staffIds.includes(userId)
+          ? { ...prev, staffIds: [...prev.staffIds, userId] }
+          : prev,
       ),
     );
   };

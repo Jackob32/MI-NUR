@@ -10,7 +10,6 @@ import { levelById } from '../../domain/interest';
 import { isFull } from '../../domain/shift';
 import ShiftCalendar from './ShiftCalendar';
 import EmptyState from './EmptyState';
-import { useKeyDown } from './useKeyDown';
 
 const EmployeeCalendar = ({ filter, currentUserId }) => {
   const allShifts = useStore(shifts);
@@ -25,10 +24,6 @@ const EmployeeCalendar = ({ filter, currentUserId }) => {
   const onlyAvailable = settings.employeeShowOnlyAvailable === true;
 
   const closeDetail = () => setDetailShift(null);
-
-  useKeyDown((e) => {
-    if (e.key === 'Escape' && detailShift) closeDetail();
-  });
 
   const isMine = (shift) => shift.staffIds.includes(currentUserId);
 
