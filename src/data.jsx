@@ -39,10 +39,12 @@ function findUser(email) {
 
 const homeFor = (user) => (user.role === 'manager' ? '/manager' : '/employee');
 
+// null when nobody of this role is signed in; the role shells then go to login
 function currentUser(role) {
   const user = findUser(getSessionEmail());
-  if (user && (user.role === 'manager') === (role === 'manager')) return user;
-  return role === 'manager' ? ManagerData.login : EmployeeData.login;
+  return user && (user.role === 'manager') === (role === 'manager')
+    ? user
+    : null;
 }
 
 const employeeUsers = () => users.get().filter((u) => u.role !== 'manager');

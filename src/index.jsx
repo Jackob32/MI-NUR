@@ -1,6 +1,6 @@
 import * as ReactDOM from 'react-dom';
 import { createHashHistory } from 'history';
-import { Route, Router, Switch } from 'react-router-dom';
+import { Redirect, Route, Router, Switch } from 'react-router-dom';
 import { MuiThemeProvider } from '@material-ui/core/styles';
 import CssBaseline from '@material-ui/core/CssBaseline';
 import './locale';
@@ -24,6 +24,7 @@ ReactDOM.render(
           {indexRoutes.map((route) => (
             <Route {...route} key={route.path} />
           ))}
+          <Redirect to='/login' />
         </Switch>
       </Router>
     </NotifyProvider>

@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { withStyles } from '@material-ui/core/styles';
-import { Route, Switch } from 'react-router-dom';
+import { Redirect, Route, Switch } from 'react-router-dom';
 import Navigation from '../../components/navigation/Navigation';
 import Settings from '../../components/settings/Settings';
 import Home from './pages/home';
@@ -13,6 +13,7 @@ import {
   employeeUsers,
 } from '../../data';
 import { setSessionEmail } from '../../session';
+import { users } from '../../store/app.js';
 
 class Employee extends React.Component {
   state = { navData: { ...Data, login: currentUser('employee') } };
@@ -25,13 +26,17 @@ class Employee extends React.Component {
     this.setState((prev) => ({ navData: { ...prev.navData, login: user } }));
   };
 
-  handleSubmit = (user) => {
+  // Employees are stored users, so a profile edit is saved like any other
+  handleSubmit = (profile) => {
+    const user = { ...this.state.navData.login, ...profile };
+    users.upsert(user);
     this.setState((prev) => ({ navData: { ...prev.navData, login: user } }));
   };
 
   render() {
     const { classes } = this.props;
     const { navData } = this.state;
+    if (!navData.login) return <Redirect to='/login' />;
 
     return (
       <div className={classes.root}>
@@ -57,14 +62,17 @@ class Employee extends React.Component {
             <Route
               path='/employee/settings'
               render={(props) => (
+                // key: the ⇄ switch must not leave the previous user's form
                 <Settings
                   {...props}
+                  key={navData.login.id}
                   role='employee'
                   login={navData.login}
                   handleSubmit={this.handleSubmit}
                 />
               )}
             />
+            <Redirect to='/employee' />
           </Switch>
         </main>
       </div>

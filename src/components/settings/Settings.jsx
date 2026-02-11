@@ -38,8 +38,13 @@ class Settings extends React.Component {
     }));
   };
 
+  // The email is the demo sign-in, so the form edits names only
   handleSubmit = () => {
-    this.props.handleSubmit(this.state.profile);
+    const { firstname, lastname } = this.state.profile;
+    this.props.handleSubmit({
+      firstname: firstname.trim(),
+      lastname: lastname.trim(),
+    });
     this.setState({ saved: true });
   };
 
@@ -50,6 +55,8 @@ class Settings extends React.Component {
 
   render() {
     const { classes, settings } = this.props;
+    const { profile } = this.state;
+    const canSave = profile.firstname.trim() && profile.lastname.trim();
 
     return (
       <div className={classes.pageRoot}>
@@ -88,7 +95,7 @@ class Settings extends React.Component {
                   label='Jméno'
                   className={classes.textField}
                   margin='normal'
-                  value={this.state.profile.firstname || ''}
+                  value={profile.firstname}
                   onChange={this.handleDialogChange('firstname')}
                   fullWidth
                 />
@@ -100,7 +107,7 @@ class Settings extends React.Component {
                   label='Příjmení'
                   className={classes.textField}
                   margin='normal'
-                  value={this.state.profile.lastname || ''}
+                  value={profile.lastname}
                   onChange={this.handleDialogChange('lastname')}
                   fullWidth
                 />
@@ -112,9 +119,10 @@ class Settings extends React.Component {
                   label='Email'
                   className={classes.textField}
                   margin='normal'
-                  value={this.state.profile.email || ''}
-                  onChange={this.handleDialogChange('email')}
+                  value={profile.email}
+                  helperText='Email slouží k přihlášení a nelze ho změnit.'
                   type='email'
+                  disabled
                   fullWidth
                 />
               </FormControl>
@@ -122,6 +130,7 @@ class Settings extends React.Component {
             <Grid item className={classes.profileActions}>
               <Button
                 onClick={this.handleSubmit}
+                disabled={!canSave}
                 variant='contained'
                 color='primary'
               >
