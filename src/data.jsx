@@ -37,6 +37,12 @@ function findUser(email) {
   return users.get().find((u) => sameEmail(u.email, email)) || null;
 }
 
+// Jan has no id, so his address always counts as taken
+const emailTaken = (email, ownerId) => {
+  const owner = findUser(email);
+  return !!owner && owner.id !== ownerId;
+};
+
 const homeFor = (user) => (user.role === 'manager' ? '/manager' : '/employee');
 
 // null when nobody of this role is signed in; the role shells then go to login
@@ -53,6 +59,7 @@ export {
   ManagerData,
   EmployeeData,
   findUser,
+  emailTaken,
   homeFor,
   currentUser,
   employeeUsers,

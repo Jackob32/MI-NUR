@@ -14,6 +14,7 @@ import DialogActions from '@material-ui/core/DialogActions';
 import Grid from '@material-ui/core/Grid';
 import FormControl from '@material-ui/core/FormControl';
 import InputLabel from '@material-ui/core/InputLabel';
+import FormHelperText from '@material-ui/core/FormHelperText';
 import Input from '@material-ui/core/Input';
 import Select from '@material-ui/core/Select';
 import Typography from '@material-ui/core/Typography';
@@ -28,6 +29,19 @@ import {
 } from '../../../domain/shift';
 import { shifts, users } from '../../../store/app.js';
 import { withStore } from '../../../store/react.jsx';
+import { emailTaken } from '../../../data';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** @returns {string | null} why the draft can't be saved */
+function emailError(draft) {
+  const email = draft.email.trim();
+  if (!email) return null; // an empty field just keeps Save disabled
+  if (!EMAIL.test(email)) return 'Neplatný email.';
+  if (emailTaken(email, draft.id))
+    return 'Tento email už používá jiný uživatel.';
+  return null;
+}
 import { withNotify } from '../../../components/notify/Notify';
 
 const usermanagerStyles = (theme) => ({
@@ -78,10 +92,13 @@ class Usermanager extends React.Component {
   handleClose = () => this.setState({ isEditModalOpen: false });
 
   handleSubmit = () => {
+    const draft = this.state.userDraft;
     const user = {
-      ...this.state.userDraft,
-      email: this.state.userDraft.email.trim(),
-      weeklyHours: Number(this.state.userDraft.weeklyHours) || 0,
+      ...draft,
+      firstname: draft.firstname.trim(),
+      lastname: draft.lastname.trim(),
+      email: draft.email.trim(),
+      weeklyHours: Math.max(0, Number(draft.weeklyHours) || 0),
     };
     users.upsert(user);
     this.handleClose();
@@ -134,6 +151,12 @@ class Usermanager extends React.Component {
     const { classes } = this.props;
     const { userDraft, search, scheduledHours } = this.state;
     const isNew = this.props.users.findIndex((r) => r.id === userDraft.id) < 0;
+    const draftEmailError = emailError(userDraft);
+    const canSave =
+      userDraft.firstname.trim() &&
+      userDraft.lastname.trim() &&
+      userDraft.email.trim() &&
+      !draftEmailError;
 
     const filteredRows = search
       ? this.props.users.filter((r) =>
@@ -251,14 +274,24 @@ class Usermanager extends React.Component {
                 </FormControl>
               </Grid>
               <Grid item xs={12}>
-                <FormControl fullWidth className={classes.formControl}>
+                <FormControl
+                  fullWidth
+                  className={classes.formControl}
+                  error={Boolean(draftEmailError)}
+                >
                   <InputLabel htmlFor='edit-email'>Email</InputLabel>
                   <Input
                     id='edit-email'
                     type='email'
                     value={userDraft.email}
                     onChange={this.handleDialogChange('email')}
+                    aria-describedby='edit-email-error'
                   />
+                  {draftEmailError && (
+                    <FormHelperText id='edit-email-error'>
+                      {draftEmailError}
+                    </FormHelperText>
+                  )}
                 </FormControl>
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -297,9 +330,7 @@ class Usermanager extends React.Component {
               variant='contained'
               color='primary'
               onClick={this.handleSubmit}
-              disabled={
-                !userDraft.firstname || !userDraft.lastname || !userDraft.email
-              }
+              disabled={!canSave}
             >
               {isNew ? 'Vytvořit' : 'Uložit'}
             </Button>
