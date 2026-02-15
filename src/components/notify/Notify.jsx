@@ -94,7 +94,10 @@ export class NotifyProvider extends React.Component {
     undo: (message, restore) => this.show('undo', message, restore),
   };
 
-  close = () => this.setState({ open: false });
+  // A click elsewhere must not dismiss the toast, or its undo is lost
+  close = (event, reason) => {
+    if (reason !== 'clickaway') this.setState({ open: false });
+  };
 
   handleUndo = () => {
     const restore = this.pendingRestore;

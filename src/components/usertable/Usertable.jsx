@@ -44,15 +44,18 @@ class Usertable extends React.Component {
 
   render() {
     const { classes, scheduledHours = {}, compact = false } = this.props;
-    const { rowsPerPage, page } = this.state;
+    const { rowsPerPage } = this.state;
     const rows = [...this.props.data].sort((a, b) => a.id - b.id);
+    // deleting or filtering can leave the stored page past the last one
+    const lastPage = Math.max(0, Math.ceil(rows.length / rowsPerPage) - 1);
+    const page = Math.min(this.state.page, lastPage);
     const emptyRows =
       rowsPerPage - Math.min(rowsPerPage, rows.length - page * rowsPerPage);
     const pageRows = rows.slice(
       page * rowsPerPage,
       page * rowsPerPage + rowsPerPage,
     );
-    const colSpan = compact ? 4 : 7;
+    const colSpan = compact ? 5 : 7;
 
     return (
       <Paper className={classes.root}>
