@@ -172,6 +172,7 @@ class IntegrationReactSelect extends React.Component {
           value={this.props.value}
           onChange={this.props.onChange}
           inputId={this.props.id}
+          aria-label={this.props.label}
           placeholder={this.props.label || 'Hledat…'}
           noOptionsMessage={() => 'Žádné výsledky'}
           isClearable

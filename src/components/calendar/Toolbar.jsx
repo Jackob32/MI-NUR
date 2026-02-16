@@ -161,6 +161,7 @@ function CustomToolbar(toolbar) {
         <IconButton
           className={classes.navBtn}
           onClick={() => toolbar.onNavigate('PREV')}
+          aria-label='Předchozí'
         >
           <ArrowBackIos className={classes.navIcon} />
         </IconButton>
@@ -173,6 +174,7 @@ function CustomToolbar(toolbar) {
         <IconButton
           className={classes.navBtn}
           onClick={() => toolbar.onNavigate('NEXT')}
+          aria-label='Další'
         >
           <ArrowForwardIos className={classes.navIcon} />
         </IconButton>
@@ -197,6 +199,7 @@ function CustomToolbar(toolbar) {
               disableRipple={view === v.key}
               className={`${classes.viewBtn}${view === v.key ? ` ${classes.viewBtnActive}` : ''}`}
               onClick={handlers[v.key]}
+              aria-pressed={view === v.key}
             >
               {v.label}
             </Button>

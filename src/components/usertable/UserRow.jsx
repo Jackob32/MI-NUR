@@ -16,6 +16,8 @@ export default function UserRow({
   onDelete,
   classes,
 }) {
+  // compact rows list a shift's staff: deleting there only unassigns
+  const deleteLabel = compact ? 'Odebrat ze směny' : 'Odstranit uživatele';
   return (
     <TableRow key={row.id} hover>
       {!compact && <TableCell align='right'>{row.id}</TableCell>}
@@ -52,9 +54,9 @@ export default function UserRow({
             </IconButton>
           </Tooltip>
         )}
-        <Tooltip title='Odstranit uživatele'>
+        <Tooltip title={deleteLabel}>
           <IconButton
-            aria-label='Odstranit uživatele'
+            aria-label={deleteLabel}
             className={classes.deleteButton}
             onClick={() => onDelete(row.id)}
           >

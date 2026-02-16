@@ -20,6 +20,7 @@ const styles = {
     cursor: 'pointer',
     boxSizing: 'border-box',
     border: '2.5px solid transparent',
+    padding: 0,
   },
   selected: { border: `2.5px solid ${COLORS.ink1}` },
   autoSwatch: {
@@ -42,17 +43,23 @@ const ShiftColorPicker = ({ classes, value, onChange, label, autoTitle }) => (
     </Typography>
     <div className={classes.swatches}>
       {SHIFT_COLORS.map((c) => (
-        <div
+        <button
+          type='button'
           key={c}
           onClick={() => onChange(c)}
           className={swatchClass(classes, value === c)}
           style={{ backgroundColor: c }}
+          aria-label={`Barva ${c}`}
+          aria-pressed={value === c}
         />
       ))}
-      <div
+      <button
+        type='button'
         onClick={() => onChange(null)}
         className={`${swatchClass(classes, !value)} ${classes.autoSwatch}`}
         title={autoTitle}
+        aria-label={autoTitle}
+        aria-pressed={!value}
       />
     </div>
   </div>

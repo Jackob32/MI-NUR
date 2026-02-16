@@ -84,10 +84,18 @@ const ShiftDetailDialog = ({
   const isMe = (user) => user.id === currentUserId;
 
   return (
-    <Dialog open={Boolean(shift)} onClose={onClose} maxWidth='sm' fullWidth>
-      <DialogTitle>
+    <Dialog
+      open={Boolean(shift)}
+      onClose={onClose}
+      aria-labelledby='shift-detail-title'
+      maxWidth='sm'
+      fullWidth
+    >
+      <DialogTitle id='shift-detail-title'>
         {shown.title}
-        {shown.locked && <Lock className={classes.lockIcon} />}
+        {shown.locked && (
+          <Lock className={classes.lockIcon} titleAccess='Uzamčeno' />
+        )}
       </DialogTitle>
       <DialogContent>
         <div className={classes.facts}>

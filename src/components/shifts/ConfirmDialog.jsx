@@ -16,8 +16,14 @@ const ConfirmDialog = ({
   onConfirm,
   onCancel,
 }) => (
-  <Dialog open={open} onClose={onCancel} maxWidth='xs' fullWidth>
-    <DialogTitle>{title}</DialogTitle>
+  <Dialog
+    open={open}
+    onClose={onCancel}
+    aria-labelledby='confirm-dialog-title'
+    maxWidth='xs'
+    fullWidth
+  >
+    <DialogTitle id='confirm-dialog-title'>{title}</DialogTitle>
     <DialogContent>
       <DialogContentText>{children}</DialogContentText>
     </DialogContent>
