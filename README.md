@@ -62,7 +62,7 @@ When interest mode is on, employees express availability instead of signing up d
 | Raději ne        | ↓      | Prefers not to           | ✗                    |
 | Nemohu           | ✗      | Cannot take it           | ✗                    |
 
-Calendar tiles show live interest counts (e.g. ★2 ↑1 ◎3) and an amber dot when someone who wants or can take a shift isn't assigned yet.
+The manager's calendar tiles show live interest counts (e.g. ★2 ↑1 ◎3) and an amber dot when someone who wants or can take a shift isn't assigned yet. Employees see only their own answer.
 
 ### Auto-assign algorithms
 

@@ -108,6 +108,7 @@ const EmployeeCalendar = ({ filter, currentUserId }) => {
     return {
       ...s,
       _showCapacity: showCapacity,
+      _showInterests: false,
       _mine: mine,
       _myLevel: myInterest ? myInterest.level : null,
     };

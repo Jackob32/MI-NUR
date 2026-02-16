@@ -113,16 +113,14 @@ const styles = {
   },
 };
 
-function InterestChip({ classes, level, count, light }) {
+// Chips only appear on the manager's solid tiles, so they are styled for those
+function InterestChip({ classes, level, count }) {
   return (
     <span
       className={classes.chip}
       style={{
-        // the chip palette is tuned for dark tiles; on a light tile use the text colour
-        color: light ? 'inherit' : mix(level.color, COLORS.onColor, 0.55),
-        background: light
-          ? alpha(COLORS.ink1, 0.07)
-          : alpha(COLORS.onColor, 0.12),
+        color: mix(level.color, COLORS.onColor, 0.55),
+        background: alpha(COLORS.onColor, 0.12),
       }}
     >
       {level.symbol}
@@ -138,7 +136,6 @@ InterestChip.propTypes = {
     color: PropTypes.string.isRequired,
   }).isRequired,
   count: PropTypes.number.isRequired,
-  light: PropTypes.bool.isRequired,
 };
 
 function Event({ classes, event }) {
@@ -147,7 +144,9 @@ function Event({ classes, event }) {
   const cap = event.capacity;
   const duration = formatDuration(event.start, event.end);
   const hasMeta = duration || event.note;
-  const interests = interestsOf(event, allUsers);
+  // colleagues' answers (a "Nemohu" included) are for the manager only
+  const interests =
+    event._showInterests === false ? [] : interestsOf(event, allUsers);
 
   const chips = INTEREST_LEVELS.map((level) => ({
     level,
@@ -207,7 +206,6 @@ function Event({ classes, event }) {
               classes={classes}
               level={level}
               count={count}
-              light={light}
             />
           ))}
         </div>
@@ -228,6 +226,7 @@ Event.propTypes = {
     locked: PropTypes.bool,
     interests: PropTypes.array.isRequired,
     _showCapacity: PropTypes.bool,
+    _showInterests: PropTypes.bool,
     _mine: PropTypes.bool,
     _myLevel: PropTypes.string,
   }).isRequired,
