@@ -20,6 +20,7 @@ import {
   monthRange,
   shiftByWeeks,
   staffOf,
+  startsIn,
 } from '../../domain/shift';
 import { autoAssign } from '../../domain/assign';
 import { plural } from '../../domain/czech';
@@ -62,9 +63,6 @@ const visibleRange = (date, view) => {
   };
 };
 
-const isInRange = (shift, range) =>
-  new Date(shift.start) >= range.from && new Date(shift.start) <= range.to;
-
 const ManagerActions = ({ classes, date, view }) => {
   const allShifts = useStore(shifts);
   const allUsers = useStore(users);
@@ -89,7 +87,7 @@ const ManagerActions = ({ classes, date, view }) => {
     // Always the week containing the current date: copying a whole month one
     // week forward would stack overlapping duplicates.
     const week = isoWeekRange(date);
-    const toCopy = allShifts.filter((s) => isInRange(s, week));
+    const toCopy = allShifts.filter((s) => startsIn(s, week));
     if (toCopy.length === 0) {
       notify.error('V tomto týdnu nejsou žádné směny ke zkopírování.');
       return;
@@ -108,9 +106,9 @@ const ManagerActions = ({ classes, date, view }) => {
 
   const setLockInRange = (locked) => {
     const range = visibleRange(date, view);
-    const count = allShifts.filter((s) => isInRange(s, range)).length;
+    const count = allShifts.filter((s) => startsIn(s, range)).length;
     shifts.replace(
-      allShifts.map((s) => (isInRange(s, range) ? { ...s, locked } : s)),
+      allShifts.map((s) => (startsIn(s, range) ? { ...s, locked } : s)),
     );
     return count;
   };
@@ -124,7 +122,7 @@ const ManagerActions = ({ classes, date, view }) => {
     const range = visibleRange(date, view);
     const understaffed = allShifts.filter(
       (s) =>
-        isInRange(s, range) &&
+        startsIn(s, range) &&
         s.capacity > 0 &&
         staffOf(s, allUsers).length < s.capacity * 0.5,
     ).length;

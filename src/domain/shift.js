@@ -81,6 +81,15 @@ export const monthRange = (now = new Date()) => ({
 });
 
 /**
+ * @param {Pick<Shift, 'start'>} shift
+ * @param {{ from: Date, to: Date }} range
+ */
+export const startsIn = (shift, range) => {
+  const start = new Date(shift.start);
+  return start >= range.from && start <= range.to;
+};
+
+/**
  * @param {Shift[]} shifts
  * @param {{ from: Date, to: Date }} [range]
  */
@@ -88,8 +97,7 @@ export const scheduledHours = (shifts, range) => {
   /** @type {Record<number, number>} */
   const hours = {};
   shifts.forEach((shift) => {
-    const start = new Date(shift.start);
-    if (range && (start < range.from || start > range.to)) return;
+    if (range && !startsIn(shift, range)) return;
     const length = durationHours(shift);
     shift.staffIds.forEach((id) => {
       hours[id] = (hours[id] || 0) + length;

@@ -168,17 +168,11 @@ const theme = createMuiTheme({
     MuiSnackbarContent: {
       root: { borderRadius: R, fontWeight: 500 },
     },
-    MuiTableHead: {
-      root: {},
-    },
     MuiTableCell: {
       head: { fontWeight: 700 },
     },
     MuiSelect: {
       root: { borderRadius: R },
-    },
-    MuiChip: {
-      root: { borderRadius: 999 },
     },
   },
 });

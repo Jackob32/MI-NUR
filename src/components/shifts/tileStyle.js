@@ -19,7 +19,6 @@ export function shiftTileStyle(shift, role, users) {
   if (shift._myLevel) {
     const color = levelById(shift._myLevel)?.color || COLORS.slate;
     return {
-      className: 'shift-tentative',
       style: {
         backgroundColor: mix(color, COLORS.surface, 0.85),
         color: mix(color, COLORS.ink1, 0.35),

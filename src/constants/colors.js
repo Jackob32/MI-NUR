@@ -12,7 +12,6 @@ export const COLORS = {
   greenDk: '#047857',
   greenLt: '#34D399',
   red: '#DC2626',
-  redDk: '#B91C1C',
   amber: '#D97706',
   violet: '#7C3AED',
 

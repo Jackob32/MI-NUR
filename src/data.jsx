@@ -9,7 +9,6 @@ const ManagerData = {
   ],
   login: { firstname: 'Jan', lastname: 'Král', email: 'jan.kral@gmail.com' },
   logout: '/login',
-  switch: '/employee',
 };
 
 const EmployeeData = {
@@ -23,7 +22,6 @@ const EmployeeData = {
     email: 'pepa.novak@gmail.com',
   },
   logout: '/login',
-  switch: '/manager',
 };
 
 // Demo sign-in: every stored user can log in; Jan is the built-in manager

@@ -41,7 +41,6 @@ test('employee tiles: mine beats interest beats open/booked, manager colours ign
 
 test('an expressed interest renders as a light tile edged in the level colour', () => {
   const tile = shiftTileStyle(shift({ _myLevel: 'want' }), 'employee', users);
-  assert.equal(tile.className, 'shift-tentative');
   assert.equal(tile.style.borderLeft, `4px solid ${levelById('want').color}`);
   assert.notEqual(tile.style.backgroundColor, levelById('want').color);
   assert.equal(
