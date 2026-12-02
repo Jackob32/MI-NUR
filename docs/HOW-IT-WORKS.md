@@ -15,7 +15,9 @@ Sign in from the login screen:
 - **…nebo jako kterýkoli zaměstnanec**: pick any employee from the list
 - the email form: any stored user's email, case-insensitive; no password is checked
 
-Users created in **Správa uživatelů** can sign in immediately. In the employee view, the ⇄ button in the header switches to another employee without logging out, which is the quickest way to test several people. Visiting the login screen ends the session.
+Users created in **Správa uživatelů** can sign in immediately. In the employee view, the ⇄ button in the header switches to another employee without logging out, which is the quickest way to test several people. Visiting the login screen ends the session, and opening `#/manager` or `#/employee` without a signed-in user of that role leads there.
+
+In _Nastavení profilu_ an employee can change their name, which is saved like an edit in **Správa uživatelů**. The email is the sign-in, so it can't be changed there. Jan is built in rather than stored, so his name changes last until the page reloads.
 
 ## The shift
 
@@ -36,12 +38,12 @@ An overbooked shift is filtered and counted under _Plně_, since its capacity is
 
 | Action | How | Notes |
 | ------ | --- | ----- |
-| Create | click or drag over an empty slot, or press <kbd>N</kbd> | title and capacity required; optional colour; _Opakovat týdně_ creates up to 12 weekly copies |
+| Create | click or drag over an empty slot, or press <kbd>N</kbd> | title and capacity required; optional colour; _Opakovat týdně_ creates up to 12 weekly copies; a day clicked in month view starts as 08:00–16:00 |
 | Edit | click a shift | title, time, capacity, note, colour, lock, assigned employees |
 | Move | drag the shift | to another day or time; keeps its staff |
 | Resize | drag the bottom edge | changes the end time |
-| Duplicate | _Duplikovat_ in the editor | same slot, no staff, no interests |
-| Copy one shift forward | _Na příští týden_ in the editor | +7 days, no staff, unlocked |
+| Duplicate | _Duplikovat_ in the editor | same slot, no staff, no interests; copies the saved shift, unsaved edits are discarded |
+| Copy one shift forward | _Na příští týden_ in the editor | +7 days, no staff, unlocked; copies the saved shift, unsaved edits are discarded |
 | Copy the week | _Kopírovat týden_ in the toolbar | every shift of the Monday–Sunday week on screen, +7 days, no staff, unlocked |
 | Lock / unlock | _Uzamknout_ / _Odemknout_ in the toolbar, or the switch in the editor | toolbar acts on everything visible (day, week, month, or 30 days in Agenda); warns first if any shift is under 50 % staffed |
 | Delete | _Odstranit_ → confirm | _Vrátit zpět_ in the snackbar restores it |
@@ -124,7 +126,7 @@ Everything is stored per browser in `localStorage`:
 
 Shifts name people only by user id, so renaming a user or changing their email shows on every shift. Data saved by an older version under `shifts_events_v2` / `shifts_users_v2` (shifts held copies of the people) is converted once on the first load; anyone it cannot match to a user by email, or by id with the same first and last name, is dropped. The v2 keys are left untouched.
 
-Until the first change, the demo shows seed data placed relative to today. To start over, clear the site data in the browser (DevTools → Application → Clear storage).
+Tabs open on the same browser pick up each other's changes. Until the first change, the demo shows seed data placed relative to today. To start over, clear the site data in the browser (DevTools → Application → Clear storage).
 
 ## Tests
 
@@ -133,7 +135,7 @@ Until the first change, the demo shows seed data placed relative to today. To st
 - `shift.test.js`: fill state, overlaps and double-booking, scheduled hours, ISO week ranges, DST-safe week copies, capacity parsing and shift validation, id allocation
 - `assign.test.js`: the MRV, Greedy and Rovnoměrně auto-assign rules (priority, capacity, overlaps, locked shifts)
 - `interest.test.js`: the five levels, eligibility and priority order
-- `store.test.js`: persistence, dropping corrupt entries, undo, and the v2 → v3 migration
+- `store.test.js`: persistence, sync between tabs, dropping corrupt entries, undo, and the v2 → v3 migration
 - `tileStyle.test.js`: tile colours in the manager and employee views
 - `colors.test.js`, `czech.test.js`: colour mixing and Czech plural forms
 
